@@ -1,0 +1,26 @@
+node_modules/
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Local agent state: sessions, model cache, web UI data, files the agent writes
+agent/workspace/*
+!agent/workspace/.gitkeep
+agent/web-data/
+agent/profile/*
+!agent/profile/extensions/
+!agent/profile/auth.json
+!agent/profile/key.cjs
+!agent/profile/mcp.json
+!agent/profile/provider-keys.json
+!agent/profile/settings.json
+
+# Demo build output, generated password, downloaded cloudflared
+apps/demo/dist/
+apps/demo/.local/
+apps/demo/.bin/
+
+# Python apps
+__pycache__/
+.venv/

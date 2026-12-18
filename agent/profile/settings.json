@@ -1,0 +1,6 @@
+{
+  "defaultProvider": "openai",
+  "defaultModel": "gpt-5.4-mini",
+  "defaultThinkingLevel": "low",
+  "lastChangelogVersion": "1.10.0"
+}

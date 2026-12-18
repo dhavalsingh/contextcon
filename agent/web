@@ -1,0 +1,12 @@
+#!/bin/sh
+# Pi Web UI on http://127.0.0.1:8787, sharing the terminal agent's profile.
+set -eu
+umask 077
+root=$(dirname "$(realpath "$0")")
+if [ -f "$root/../.env" ]; then set -a; . "$root/../.env"; set +a; fi
+export PATH="$root/node_modules/.bin:/opt/homebrew/bin:$PATH"
+export PI_CODING_AGENT_DIR="$root/profile"
+export PI_WEB_DATA_DIR="$root/web-data"
+cd "$root/workspace"
+exec pi-web-ui --engine pi --host 127.0.0.1 --port 8787 --cwd "$PWD" \
+  --agent-dir "$PI_CODING_AGENT_DIR" --data-dir "$PI_WEB_DATA_DIR" --no-browser

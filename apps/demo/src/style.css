@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@theme inline {
+  --color-muted: var(--muted);
+  --color-soft: var(--surface);
+}
+:root {
+  --muted: var(--color-neutral-600);
+  --surface: var(--color-neutral-100);
+  --panel: white;
+  --line: var(--color-neutral-200);
+  color: var(--color-neutral-900);
+  background: var(--color-neutral-50);
+  font-family: system-ui,sans-serif;
+  overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --muted: var(--color-neutral-400);
+    --surface: var(--color-neutral-800);
+    --panel: var(--color-neutral-900);
+    --line: var(--color-neutral-700);
+    color: var(--color-neutral-100);
+    background: var(--color-neutral-950);
+  }
+}
+.column {width:min(45rem,100% - 2rem); margin-inline:auto}
+.composer {
+  border:1px solid var(--line);
+  background:var(--panel);
+  border-radius:1.25rem;
+  padding:1.1rem .85rem .8rem 1.25rem;
+  box-shadow:0 4px 16px #00000008, 0 1px 3px #00000006;
+}
+.composer:focus-within {border-color:var(--muted)}
+textarea {resize:none;outline:none;width:100%;field-sizing:content;min-height:3.5rem;max-height:25dvh}
+textarea::placeholder {color:var(--muted)}
+button:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+button:active:enabled {opacity:.75}
+.action {display:grid;place-items:center;border-radius:50%;width:2.5rem;height:2.5rem;background:var(--color-orange-700);color:white}
+.action:hover:enabled {background:var(--color-orange-800)}
+.action:disabled {background:var(--surface);color:var(--muted)}
+.action:focus-visible {outline-color:var(--muted)}
+.answer {line-height:1.75}
+.answer > * + * {margin-top:1em}
+.answer :is(h1,h2,h3,h4) {font-size:1.14em;font-weight:600;line-height:1.4}
+.answer a {text-decoration:underline;text-underline-offset:3px}
+.answer ul {list-style:disc;padding-left:1.5em}
+.answer ol {list-style:decimal;padding-left:1.5em}
+.answer li + li {margin-top:.45em}
+.answer pre {padding:1em;border-radius:.75rem;background:var(--surface);overflow-x:auto}
+.answer code {font-size:.9em}
+.answer blockquote {padding-left:1em;border-left:3px solid var(--line)}

@@ -1,0 +1,11 @@
+{
+  "openai": {
+    "activeKeyName": "密钥 1",
+    "keys": [
+      {
+        "name": "密钥 1",
+        "apiKey": "!node \"$PI_CODING_AGENT_DIR/key.cjs\""
+      }
+    ]
+  }
+}

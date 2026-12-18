@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "time": {
+      "command": "uvx",
+      "args": ["mcp-server-time@2026.12.5"],
+      "exposure": "direct"
+    },
+    "gmail": {
+      "enabled": false,
+      "command": "/bin/sh",
+      "args": ["-c", "exec \"$PI_CODING_AGENT_DIR/../gmail.sh\""],
+      "description": "Read-only Gmail search and message retrieval"
+    }
+  }
+}

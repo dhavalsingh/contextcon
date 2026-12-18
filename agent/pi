@@ -1,0 +1,13 @@
+#!/bin/sh
+# Terminal Pi agent with this repo's profile (model, web search, MCP servers).
+set -eu
+export PATH="/opt/homebrew/bin:$PATH"
+root=$(dirname "$(realpath "$0")")
+if [ -f "$root/../.env" ]; then set -a; . "$root/../.env"; set +a; fi
+export PI_CODING_AGENT_DIR="$root/profile"
+cd "$root/workspace"
+case "${1-}" in
+  mcp|config|install|remove|update|list) ;;
+  *) set -- --no-skills "$@" ;;
+esac
+exec "$root/node_modules/.bin/pi" "$@"
