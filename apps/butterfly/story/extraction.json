@@ -1,0 +1,46 @@
+{
+  "decision": {
+    "id": "D1",
+    "title": "Use Claude Opus for Butterfly's proactive agent",
+    "owner": "H1",
+    "made_on_day": 0,
+    "source": "story/transcript.md"
+  },
+  "assumptions": [
+    {
+      "id": "A1",
+      "statement": "This is a POC, so model cost doesn't matter",
+      "cadence_days": 1,
+      "watch_for": "Rollout to real users and model spend growing. Once users depend on it, it is no longer a POC and cost matters.",
+      "quote": "It's a POC, I don't care about cost right now."
+    },
+    {
+      "id": "A2",
+      "statement": "Opus is the smartest model available at a fair price",
+      "cadence_days": 3,
+      "watch_for": "New model releases with strong benchmarks or much lower prices. Verify claims with our own evals before reporting.",
+      "quote": "Opus is the smartest thing out there, so let's just use it."
+    },
+    {
+      "id": "A3",
+      "statement": "Our Anthropic deal (20% off Opus) makes it the best value",
+      "cadence_days": 30,
+      "watch_for": "Changes to the Anthropic deal, or new deals with other model providers that change the price comparison.",
+      "quote": "We have the Anthropic deal, so we get 20% off anyway."
+    },
+    {
+      "id": "A4",
+      "statement": "Opus works well for proactive assumption tracking",
+      "cadence_days": 7,
+      "watch_for": "Our eval scores for the proactive agent dropping, or users reporting bad or noisy notifications.",
+      "quote": "I'm fairly sure Opus will be good at this kind of reasoning."
+    },
+    {
+      "id": "A5",
+      "statement": "Using personal OpenRouter keys to reach Opus is fine",
+      "cadence_days": 7,
+      "watch_for": "The feature reaching real users while prod still uses OpenRouter, which has no DPA or enterprise agreement with us.",
+      "quote": "I'll just use my OpenRouter key for now, it's quicker than getting the enterprise account set up."
+    }
+  ]
+}
