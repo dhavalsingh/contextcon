@@ -18,7 +18,8 @@ export async function reset() {
   if (!response.ok) throw new Error(`Could not reset (${response.status}).`)
 }
 
-export const runEvent = (eventId, mode, onEvent) => stream(`/api/events/${eventId}?mode=${mode}`, undefined, onEvent)
+const speed = Number(params.get('speed')) || 1
+export const runEvent = (eventId, mode, onEvent) => stream(`/api/events/${eventId}?mode=${mode}&speed=${speed}`, undefined, onEvent)
 export const addAssumption = (statement, onEvent) => stream('/api/assumptions', { statement }, onEvent)
 export const extractRealSession = onEvent => stream('/api/extract', { source: 'real' }, onEvent)
 

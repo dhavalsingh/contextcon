@@ -11,7 +11,7 @@
       "id": "A1",
       "statement": "This is a POC, so model cost doesn't matter",
       "cadence_days": 1,
-      "watch_for": "Rollout to real users and model spend growing. Once users depend on it, it is no longer a POC and cost matters.",
+      "watch_for": "Rollout to real users and model spend against the POC baseline. Real users on a small rollout: drifting. Daily spend at about 3x the POC baseline or more: at risk. Spend at 5x or more, or traffic near the provider rate limit: broken.",
       "quote": "It's a POC, I don't care about cost right now."
     },
     {
