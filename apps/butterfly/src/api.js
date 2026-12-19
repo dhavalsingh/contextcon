@@ -30,8 +30,10 @@ async function stream(path, body, onEvent) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body),
     })
     if (!response.ok) {
-      const data = await response.json().catch(() => null)
-      throw new Error(data?.message || data?.error || `The server answered ${response.status}.`)
+      const text = await response.text().catch(() => '')
+      let data = null
+      try { data = JSON.parse(text) } catch {}
+      throw new Error(data?.message || data?.error || text || `The server answered ${response.status}.`)
     }
     let buffer = ''
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()

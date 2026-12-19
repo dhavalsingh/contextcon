@@ -1,0 +1,34 @@
+# Butterfly
+
+Butterfly finds the assumptions behind decisions that people and their coding agents make, keeps checking whether they still hold, and tells the decision's owner when they don't. This folder is a hackathon demo with one decision, D1 "Use Claude Opus for Butterfly's proactive agent", and six events you click through. The full plan is in [docs/butterfly.md](../../docs/butterfly.md).
+
+![Butterfly after the Ramp to 20% click](../../docs/butterfly-screens/ramp-20-real-server.png)
+
+## Run it
+
+From the repo root, with `OPENAI_API_KEY` and `CRUSTDATA_API_KEY` in `.env`:
+
+```sh
+cd apps/butterfly
+npm ci
+npm run dev        # builds the UI and serves http://127.0.0.1:3100
+```
+
+Click the next step on the timeline. **Replay** (the default) plays the committed run from `recordings/`, makes no API calls and can't fail on stage. **Live** runs the agents for real, takes about a minute per click and overwrites that click's recording if every agent finished. Reset starts over.
+
+- **Add assumption** turns one sentence into a new assumption and checks it right away. Added assumptions are only checked again on live clicks.
+- **Real session** runs the extractor on our own coding session. Make the file first, as it isn't in the repo: `node server/real-session.mjs <session.jsonl>` writes a key-redacted copy to `.local/real-session.md`. Redaction is best-effort, so read the file before you demo it.
+- `npm test` checks replay and the routine schedule without API calls. `npx vite` with `?mock` runs the UI from the recordings without the server.
+
+## How it works
+
+| Part | File |
+|---|---|
+| The extractor, assumption routines and decision agent, on Pi Agent Core with GPT-5.4 mini | [server/agents.mjs](server/agents.mjs) |
+| Each click: apply the event, run the routines that are due, then the decision agent, then record | [server/engine.mjs](server/engine.mjs) |
+| The simulated world and its tools, plus real Crustdata web search | [server/world.mjs](server/world.mjs) |
+| The tool schemas and stream format shared with the UI | [contract.mjs](contract.mjs) |
+| The story: transcript, assumptions, starting world, six events | [story/](story/) |
+| The UI and its one reducer | [src/](src/) |
+
+To add an assumption to the story, add a record to `story/extraction.json`. To add an event, add a patch to `story/events.json`, then run that click live once to record it.

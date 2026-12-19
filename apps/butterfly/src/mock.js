@@ -2,11 +2,10 @@
 // their original timing (divided by ?speed). Lets the UI run before, or without, the server.
 import world from '../story/world.json'
 import transcript from '../story/transcript.md?raw'
-import hackathon from '../recordings/hackathon.ndjson?raw'
 import { apply, emptyState } from './state.js'
 
-const fixtures = import.meta.glob('./dev-fixtures/*.ndjson', { query: '?raw', import: 'default', eager: true })
-const streams = { hackathon, ...Object.fromEntries(Object.entries(fixtures).map(([path, raw]) => [path.match(/([\w-]+)\.ndjson$/)[1], raw])) }
+const fixtures = import.meta.glob(['../recordings/*.ndjson', './dev-fixtures/real-session.ndjson'], { query: '?raw', import: 'default', eager: true })
+const streams = Object.fromEntries(Object.entries(fixtures).map(([path, raw]) => [path.match(/([\w-]+)\.ndjson$/)[1], raw]))
 const parse = raw => raw.split('\n').filter(Boolean).map(line => JSON.parse(line))
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 

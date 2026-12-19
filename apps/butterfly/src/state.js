@@ -12,11 +12,7 @@ export const emptyState = {
   error: null,
 }
 
-// events_applied is a list of event ids; a count from the server becomes the first n ids.
-export function hydrate(serverState, eventIds = []) {
-  const applied = serverState.events_applied
-  return { ...emptyState, ...serverState, events_applied: typeof applied === 'number' ? eventIds.slice(0, applied) : applied || [] }
-}
+export const hydrate = serverState => ({ ...emptyState, ...serverState })
 
 // Graph node id for an agent: routines sit on their assumption, the extractor on the transcript.
 export const nodeOf = (agent, id) => agent === 'extractor' ? 'source' : id
@@ -24,7 +20,7 @@ export const nodeOf = (agent, id) => agent === 'extractor' ? 'source' : id
 export function apply(state, ev) {
   switch (ev.type) {
     case 'stream_start':
-      return { ...state, streaming: true, error: null, running: {} }
+      return { ...state, streaming: true, error: null, running: {}, extractions: [] }
     case 'event':
       return {
         ...state, day: ev.event.day,
@@ -37,7 +33,7 @@ export function apply(state, ev) {
       const known = new Map(state.assumptions.map(a => [a.id, a]))
       for (const a of ev.assumptions) known.set(a.id, a)
       return {
-        ...state, decision: state.decision?.id && state.decision.id !== ev.decision.id ? state.decision : ev.decision,
+        ...state, decision: ev.decision,
         assumptions: [...known.values()],
         extractions: [...state.extractions, { decision: ev.decision, assumptions: ev.assumptions }],
       }
@@ -71,7 +67,7 @@ export function apply(state, ev) {
     case 'agent_end': {
       const node = nodeOf(ev.agent, ev.id)
       const { [node]: _, ...running } = state.running
-      return { ...state, running, error: ev.isError ? `The ${ev.agent} agent for ${ev.id} failed.` : state.error }
+      return { ...state, running }
     }
     case 'done':
       return { ...state, running: {}, streaming: false }
@@ -97,9 +93,15 @@ export function latestNotification(state) {
 }
 
 const urgencyTone = { none: 'holding', note: 'drifting', alert: 'at_risk', urgent: 'broken' }
+const urgencyRank = ['none', 'note', 'alert', 'urgent']
+// A decision stays as serious as the worst thing it has been told, until someone acts on it.
+export function worstUrgency(state) {
+  if (!state.notifications.length) return null
+  return urgencyRank[Math.max(...state.notifications.map(n => urgencyRank.indexOf(n.urgency)))]
+}
 export function decisionTone(state) {
-  const n = latestNotification(state)
-  return n ? urgencyTone[n.urgency] : 'unknown'
+  const worst = worstUrgency(state)
+  return worst ? urgencyTone[worst] : 'unknown'
 }
 
 export const STATUS_LABEL = { holding: 'Holding', drifting: 'Drifting', at_risk: 'At risk', broken: 'Broken', unknown: 'Not checked' }

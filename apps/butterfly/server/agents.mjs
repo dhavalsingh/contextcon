@@ -51,7 +51,7 @@ async function runAgent({ kind, id, systemPrompt, prompt, tools, final, send, th
     await agent.prompt(prompt)
     if (!args && !agent.state.errorMessage)
       await agent.prompt(`You ended without calling ${final.name}. Call ${final.name} now. It is the only way to finish.`)
-  } catch {} finally {
+  } catch (e) { console.error(`${kind} ${id}:`, e.message) } finally {
     clearTimeout(timeout)
   }
   return args
