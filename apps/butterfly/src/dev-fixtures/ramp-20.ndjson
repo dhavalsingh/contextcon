@@ -1,0 +1,52 @@
+{"type":"event","event":{"id":"ramp-20","label":"Ramp to 20%","day":21,"date":"2027-01-09","narrative":"Rollout reaches 20%. Spend is 4x the 5% level and peak traffic is close to the Anthropic rate limit."},"t":0}
+{"type":"world","world":{"day":21,"date":"2027-01-09","company":"Crustdata","team":"Butterfly","rollout":{"flag":"butterfly-proactive","tool":"PostHog","percent":20,"eligible_users":40000,"audience":"external customers"},"spend":{"model":"claude-opus","provider_route":"OpenRouter (personal key)","daily_usd":76,"baseline_daily_usd":12,"budget_daily_usd":150,"rate_limit":{"provider":"Anthropic","tokens_per_minute_limit":400000,"peak_tokens_per_minute":360000}},"vendors":[{"name":"Anthropic","agreements":["Enterprise agreement with DPA","20% discount on Opus, renews 2027-06-30"],"used_by_prod":false},{"name":"OpenRouter","agreements":[],"used_by_prod":true,"note":"Personal account of H1. No DPA, no BAA, no enterprise terms."},{"name":"OpenAI","agreements":["Standard API terms with DPA"],"used_by_prod":false}],"deploy":{"environment":"production","model_provider_key":"OPENROUTER_API_KEY (personal)"},"inbox":[{"date":"2026-12-01","from":"partnerships@anthropic.example","to":"cto@crustdata.example","subject":"Your enterprise discount is active","body":"Confirming 20% off Claude Opus usage through June 30, 2027."}],"slack":[{"date":"2026-12-19","channel":"#hackathon","author":"H1","text":"Butterfly team is building the proactive agent on Opus. POC only, cost is fine."},{"date":"2026-12-26","channel":"#launches","author":"H1","text":"Butterfly proactive agent is live for 5% of customers! Flag: butterfly-proactive."},{"date":"2027-01-02","channel":"#launches","author":"PM","text":"Ramping Butterfly to 10%. Feedback is great so far."},{"date":"2027-01-09","channel":"#eng-alerts","author":"monitoring","text":"Butterfly p95 latency up 3x during peak. Seeing occasional 429s from the model provider."}],"model_releases":[{"date":"2027-01-06","title":"Zhipu releases GLM-9.5: frontier reasoning at 1/100th the price","url":"https://example.com/glm-9-5-launch","snippet":"GLM-9.5 tops agentic benchmarks, claiming 10x the reasoning of Claude Opus at 100x lower cost per token."}],"evals":{"suite":"butterfly-proactive-v1 (120 recorded agent transcripts, graded assumption checks)","results":[{"model":"claude-opus","score":84,"cost_per_1k_runs_usd":310,"run_on":"2026-12-19"},{"model":"glm-9.5","score":82,"cost_per_1k_runs_usd":62,"run_on":"2027-01-06","note":"Benchmarks claimed 100x cheaper and 10x smarter. Our suite: 5x cheaper, 2 points below Opus."}]}},"t":300}
+{"type":"routine_skipped","id":"A3","next_due_day":30,"t":600}
+{"type":"agent_start","agent":"routine","id":"A1","t":800}
+{"type":"agent_start","agent":"routine","id":"A2","t":1250}
+{"type":"tool","agent":"routine","id":"A1","name":"get_rollout","status":"start","isError":false,"t":1300}
+{"type":"agent_start","agent":"routine","id":"A4","t":1700}
+{"type":"tool","agent":"routine","id":"A2","name":"crustdata_web_search","status":"start","isError":false,"t":1750}
+{"type":"agent_start","agent":"routine","id":"A5","t":2150}
+{"type":"tool","agent":"routine","id":"A1","name":"get_rollout","status":"end","isError":false,"preview":"butterfly-proactive is at 20% of customers.","t":2200}
+{"type":"tool","agent":"routine","id":"A4","name":"get_evals","status":"start","isError":false,"t":2200}
+{"type":"tool","agent":"routine","id":"A2","name":"crustdata_web_search","status":"end","isError":false,"preview":"No releases since GLM-9.5.","t":2650}
+{"type":"tool","agent":"routine","id":"A5","name":"get_vendors","status":"start","isError":false,"t":2650}
+{"type":"tool","agent":"routine","id":"A1","name":"get_spend","status":"start","isError":false,"t":2700}
+{"type":"tool","agent":"routine","id":"A4","name":"get_evals","status":"end","isError":false,"preview":"claude-opus: 84. The 429s are capacity, not quality.","t":3100}
+{"type":"check","check":{"id":"A2-21","assumption_id":"A2","day":21,"status":"at_risk","summary":"GLM-9.5 is still 5x cheaper at 82 against 84.","changed":"nothing","evidence":[{"source":"Evals","detail":"glm-9.5: 82 at $62 per 1,000 runs."}]},"t":3150}
+{"type":"agent_end","agent":"routine","id":"A2","isError":false,"t":3500}
+{"type":"tool","agent":"routine","id":"A5","name":"get_vendors","status":"end","isError":false,"preview":"Prod still uses OPENROUTER_API_KEY (personal).","t":3550}
+{"type":"tool","agent":"routine","id":"A1","name":"get_spend","status":"end","isError":false,"preview":"$76 a day, 4x the 5% level. Peak 360k of 400k tokens per minute.","t":3600}
+{"type":"check","check":{"id":"A4-21","assumption_id":"A4","day":21,"status":"holding","summary":"Opus still scores 84. The errors come from rate limits, not quality.","changed":"nothing","evidence":[{"source":"Evals","detail":"claude-opus: 84 on butterfly-proactive-v1."}]},"t":3600}
+{"type":"agent_end","agent":"routine","id":"A4","isError":false,"t":3950}
+{"type":"check","check":{"id":"A5-21","assumption_id":"A5","day":21,"status":"broken","summary":"Customer data still goes through the personal OpenRouter key, now for 20% of customers.","changed":"Four times as many customers are affected as on day 7.","evidence":[{"source":"Deploy config","detail":"production uses OPENROUTER_API_KEY (personal)."}]},"t":4050}
+{"type":"tool","agent":"routine","id":"A1","name":"search_slack","status":"start","isError":false,"t":4100}
+{"type":"agent_end","agent":"routine","id":"A5","isError":false,"t":4400}
+{"type":"tool","agent":"routine","id":"A1","name":"search_slack","status":"end","isError":false,"preview":"#eng-alerts: p95 latency up 3x at peak, occasional 429s.","t":5000}
+{"type":"check","check":{"id":"A1-21","assumption_id":"A1","day":21,"status":"broken","summary":"At 20% rollout spend is $76 a day and peak traffic uses 90% of the Anthropic rate limit.","changed":"Rollout went from 10% to 20%. Spend rose from $38 to $76 a day. Rate limit headroom fell to 10%.","evidence":[{"source":"Billing","detail":"Model spend is $76 a day."},{"source":"Billing","detail":"Peak 360k of 400k tokens per minute."},{"source":"#eng-alerts Slack","detail":"p95 latency up 3x at peak, occasional 429s from the provider."}]},"t":5500}
+{"type":"agent_end","agent":"routine","id":"A1","isError":false,"t":5850}
+{"type":"agent_start","agent":"decision","id":"D1","t":6250}
+{"type":"text","agent":"decision","id":"D1","text":"A1, ","t":6295}
+{"type":"text","agent":"decision","id":"D1","text":"A2 ","t":6340}
+{"type":"text","agent":"decision","id":"D1","text":"and ","t":6385}
+{"type":"text","agent":"decision","id":"D1","text":"A5 ","t":6430}
+{"type":"text","agent":"decision","id":"D1","text":"point ","t":6475}
+{"type":"text","agent":"decision","id":"D1","text":"the ","t":6520}
+{"type":"text","agent":"decision","id":"D1","text":"same ","t":6565}
+{"type":"text","agent":"decision","id":"D1","text":"way. ","t":6610}
+{"type":"text","agent":"decision","id":"D1","text":"Cost, ","t":6655}
+{"type":"text","agent":"decision","id":"D1","text":"a ","t":6700}
+{"type":"text","agent":"decision","id":"D1","text":"cheaper ","t":6745}
+{"type":"text","agent":"decision","id":"D1","text":"model ","t":6790}
+{"type":"text","agent":"decision","id":"D1","text":"and ","t":6835}
+{"type":"text","agent":"decision","id":"D1","text":"compliance ","t":6880}
+{"type":"text","agent":"decision","id":"D1","text":"all ","t":6925}
+{"type":"text","agent":"decision","id":"D1","text":"argue ","t":6970}
+{"type":"text","agent":"decision","id":"D1","text":"against ","t":7015}
+{"type":"text","agent":"decision","id":"D1","text":"D1 ","t":7060}
+{"type":"text","agent":"decision","id":"D1","text":"as ","t":7105}
+{"type":"text","agent":"decision","id":"D1","text":"it ","t":7150}
+{"type":"text","agent":"decision","id":"D1","text":"stands.","t":7195}
+{"type":"notification","notification":{"id":"N-21","decision_id":"D1","day":21,"to":"H1","urgency":"urgent","title":"D1 needs revisiting","message":"Three assumptions behind D1 have stopped holding together. Butterfly is a production feature spending $76 a day (A1), a model 5x cheaper scores within 2 points (A2), and customer data still goes through a personal OpenRouter key (A5). Peak traffic is at 90% of the rate limit, so the next ramp will fail.","next_steps":["Move to the Anthropic enterprise key with a higher rate limit","Use GLM-9.5 for routine checks and keep Opus for decisions","Hold the rollout at 20% until both are done"],"assumption_ids":["A1","A2","A5"]},"t":8395}
+{"type":"agent_end","agent":"decision","id":"D1","isError":false,"t":8745}
+{"type":"done","t":9095}

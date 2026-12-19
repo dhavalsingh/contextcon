@@ -1,0 +1,20 @@
+{"type":"agent_start","agent":"extractor","id":"session","t":0}
+{"type":"text","agent":"extractor","id":"session","text":"Reading ","t":345}
+{"type":"text","agent":"extractor","id":"session","text":"the ","t":390}
+{"type":"text","agent":"extractor","id":"session","text":"session. ","t":435}
+{"type":"text","agent":"extractor","id":"session","text":"Looking ","t":480}
+{"type":"text","agent":"extractor","id":"session","text":"for ","t":525}
+{"type":"text","agent":"extractor","id":"session","text":"choices ","t":570}
+{"type":"text","agent":"extractor","id":"session","text":"that ","t":615}
+{"type":"text","agent":"extractor","id":"session","text":"were ","t":660}
+{"type":"text","agent":"extractor","id":"session","text":"made ","t":705}
+{"type":"text","agent":"extractor","id":"session","text":"and ","t":750}
+{"type":"text","agent":"extractor","id":"session","text":"what ","t":795}
+{"type":"text","agent":"extractor","id":"session","text":"they ","t":840}
+{"type":"text","agent":"extractor","id":"session","text":"rest ","t":885}
+{"type":"text","agent":"extractor","id":"session","text":"on.","t":930}
+{"type":"extraction","decision":{"id":"R1","title":"Stream agent runs to the browser as NDJSON","owner":"H1","made_on_day":0,"source":"real session"},"assumptions":[{"id":"R1-A1","statement":"One run per click is short enough to keep a request open","cadence_days":7,"quote":"A click takes maybe twenty seconds, just keep the response open.","watch_for":"Runs taking longer than a minute or proxies cutting the connection."},{"id":"R1-A2","statement":"Only one person drives the demo at a time","cadence_days":30,"quote":"It's one laptop on stage, no need for multi-user.","watch_for":"A second viewer or a hosted link."}],"t":2530}
+{"type":"extraction","decision":{"id":"R2","title":"Replay recorded streams on stage by default","owner":"H1","made_on_day":0,"source":"real session"},"assumptions":[{"id":"R2-A1","statement":"Recordings stay in step with the current story data","cadence_days":1,"quote":"We'll re-record whenever the story changes.","watch_for":"Edits to story/ after the last recording."},{"id":"R2-A2","statement":"The venue Wi-Fi is too unreliable for live runs","cadence_days":30,"quote":"Conference Wi-Fi always dies, so replay is the safe default.","watch_for":"A wired connection or a successful live rehearsal."}],"t":4130}
+{"type":"extraction","decision":{"id":"R3","title":"Draw the graph by hand in SVG","owner":"H1","made_on_day":0,"source":"real session"},"assumptions":[{"id":"R3-A1","statement":"One decision with a handful of assumptions fits a fixed radial layout","cadence_days":7,"quote":"It's one decision and five nodes, a circle is fine.","watch_for":"More than one decision or more than eight assumptions."}],"t":5730}
+{"type":"agent_end","agent":"extractor","id":"session","isError":false,"t":6030}
+{"type":"done","t":6230}
