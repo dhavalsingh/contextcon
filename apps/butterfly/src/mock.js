@@ -74,12 +74,13 @@ export function createMock({ speed }) {
     return parse(recorded).map(line => line.type === 'world' && patches.length ? { ...line, world: patchWorld(line.world, patches) } : line)
   }
 
-  // The hand-written action stream when the action matches it, otherwise a made-up one:
+  // The hand-written action stream when the action and day match it, otherwise a made-up one:
   // the decision takes the action as its title, its routines re-check, and the agent holds back.
   function actLines(decisionId, action) {
     const name = `act-${decisionId}`
     const fixture = streams[`${id()}/${name}`] && parse(streams[`${id()}/${name}`])
-    if (fixture?.find(l => l.type === 'decision_update')?.change.action === action && !acted.includes(name)) {
+    const change = fixture?.find(l => l.type === 'decision_update')?.change
+    if (change?.action === action && change.day === server.day && !acted.includes(name)) {
       acted.push(name)
       return fixture
     }
@@ -108,10 +109,13 @@ export function createMock({ speed }) {
         { type: 'agent_end', agent: 'routine', id: a.id, isError: false, t: 2620 + i * 250 })
     })
     const t = 2800 + owned.length * 250
+    const open = owned.filter(a => !['holding', undefined].includes(server.checks.findLast(c => c.assumption_id === a.id)?.status)).map(a => a.id)
+    const notification = open.length
+      ? { urgency: 'note', title: `The change leaves ${open.join(' and ')} where they were`, message: `${decision.owner} changed the decision, but ${open.join(' and ')} still read the same on the re-check.`, next_steps: [], assumption_ids: open }
+      : { urgency: 'none', title: 'Nothing new after the change', message: `The assumptions read the same after the change, so there is nothing new to tell ${decision.owner}.`, next_steps: [], assumption_ids: [] }
     lines.push(
       { type: 'agent_start', agent: 'decision', id: decisionId, t },
-      { type: 'notification', notification: { id: `N-${day}-${decisionId}-C${n}`, decision_id: decisionId, day, to: decision.owner, urgency: 'none',
-        title: 'Nothing new after the change', message: `The assumptions read the same after the change, so there is nothing new to tell ${decision.owner}.`, next_steps: [], assumption_ids: [] }, t: t + 1200 },
+      { type: 'notification', notification: { id: `N-${day}-${decisionId}-C${n}`, decision_id: decisionId, day, to: decision.owner, ...notification }, t: t + 1200 },
       { type: 'agent_end', agent: 'decision', id: decisionId, isError: false, t: t + 1220 },
       { type: 'done', t: t + 1250 })
     return lines.sort((a, b) => a.t - b.t)

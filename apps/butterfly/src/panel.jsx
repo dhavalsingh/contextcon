@@ -79,7 +79,7 @@ function CheckEntry({ check, last, className }) {
   const dayLabel = useDayLabel()
   return <li className={`${className} relative flex gap-3 pb-6`}>
     {!last && <span aria-hidden="true" className="absolute left-[4.5px] top-4 bottom-0 w-px bg-line" />}
-    <span className="mt-1.5"><StatusDot status={check.status} size={10} /></span>
+    <span className="mt-1.5 flex"><StatusDot status={check.status} size={10} /></span>
     <div className="min-w-0 flex-1">
       <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
         <span>{dayLabel(check.day)}</span><span className="font-medium text-ink">{STATUS_LABEL[check.status]}</span>
@@ -135,10 +135,10 @@ function Reports({ state, decision, onSelect }) {
     <ul className="-mx-2">
       {reports.map(c => !state.running[c.assumption_id] && <li key={c.id} className={arrived(c.id)}>
         <button onClick={() => onSelect(c.assumption_id)} className={row}>
-          <span className="mt-1.5"><StatusDot status={c.status} /></span>
+          <span className="mt-1.5 flex"><StatusDot status={c.status} /></span>
           <span className="w-6 shrink-0 font-medium">{c.assumption_id}</span>
           <span className="min-w-0"><span className="font-medium">{STATUS_LABEL[c.status]}</span>
-            <span className="block leading-relaxed text-muted">{c.summary}</span></span>
+            <span title={c.summary} className="line-clamp-2 leading-relaxed text-muted">{c.summary}</span></span>
         </button>
       </li>)}
       {working.map(a => {
@@ -151,7 +151,7 @@ function Reports({ state, decision, onSelect }) {
         </button></li>
       })}
       {resting.map(a => <li key={a.id} className="flex items-start gap-2.5 px-2 py-1.5 text-sm text-muted">
-        <span className="mt-1.5"><StatusDot status="unknown" /></span>
+        <span className="mt-1.5 flex"><StatusDot status="unknown" /></span>
         <span className="w-6 shrink-0 font-medium">{a.id}</span>
         <span>Not due until day {state.skipped[a.id]}</span>
       </li>)}
@@ -193,7 +193,7 @@ function DecisionPanel({ state, decision, onSelect, onAct }) {
       <ul className="-mx-2">
         {assumptions.map(a => <li key={a.id}>
           <button onClick={() => onSelect(a.id)} className="flex w-full gap-2.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-raised">
-            <span className="mt-1.5"><StatusDot status={statusOf(state, a.id)} /></span>
+            <span className="mt-1.5 flex"><StatusDot status={statusOf(state, a.id)} /></span>
             <span className="w-6 shrink-0 font-medium">{a.id}</span><span className="leading-relaxed">{a.statement}</span>
           </button>
         </li>)}

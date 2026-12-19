@@ -101,7 +101,7 @@ function Header({ tab, setTab, state, onScenario }) {
 function Segmented({ label, value, onChange, options, disabled }) {
   return <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-raised p-0.5 text-sm">
     {options.map(([id, text]) => <button key={id} role="radio" aria-checked={value === id} disabled={disabled} onClick={() => value !== id && onChange(id)}
-      className={`rounded-md px-3 py-1 transition-colors ${value === id ? 'bg-canvas font-medium shadow-sm' : 'text-muted hover:text-ink disabled:hover:text-muted'}`}>{text}</button>)}
+      className={`whitespace-nowrap rounded-md px-3 py-1 transition-colors ${value === id ? 'bg-canvas font-medium shadow-sm' : 'text-muted hover:text-ink disabled:hover:text-muted'}`}>{text}</button>)}
   </div>
 }
 
@@ -113,8 +113,8 @@ function DecisionSwitch({ state, current, onPick }) {
       return <button key={d.id} role="tab" aria-selected={on} onClick={() => onPick(d.id)} title={d.title}
         className={`flex min-w-0 max-w-80 shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm transition-colors ${on ? 'bg-raised' : 'text-muted hover:bg-raised/60 hover:text-ink'}`}>
         <StatusDot status={decisionTone(state, d.id)} />
-        <span className="font-medium">{d.id}</span>
-        <span className="truncate">{d.title}</span>
+        <span className="shrink-0 font-medium">{d.id}</span>
+        <span className="min-w-0 truncate">{d.title}</span>
       </button>
     })}
   </div>
@@ -150,8 +150,8 @@ function Timeline({ state, next, running, onNext, mode, setMode, onReset }) {
           </li>
         })}
       </ol>
-      <div className="flex items-center gap-2">
-        {state.live_only && <p className="flex max-w-56 items-start gap-1.5 text-xs leading-snug text-muted lg:mr-1">
+      <div className="flex flex-wrap items-center gap-2">
+        {state.live_only && <p className="flex w-full items-start lg:w-auto lg:max-w-56 gap-1.5 text-xs leading-snug text-muted lg:mr-1">
           <Lightning size={14} weight="fill" className="mt-px shrink-0" aria-hidden="true" />Live from here: the recordings don't have your change.</p>}
         <Segmented label="Run mode" value={mode} onChange={setMode} disabled={state.streaming || state.live_only} options={[['replay', 'Replay'], ['live', 'Live']]} />
         <button onClick={onReset} disabled={state.streaming} title="Start the scenario over" aria-label="Reset"
