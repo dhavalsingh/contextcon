@@ -1,0 +1,40 @@
+{
+  "day": 0,
+  "date": "2027-02-01",
+  "company": "Kestrel",
+  "team": "Driftwatch",
+  "rollout": { "flag": "driftwatch-enabled", "tool": "PostHog", "percent": 0, "eligible_users": 1200, "audience": "Kestrel's own repos only" },
+  "spend": {
+    "model": "gemini-3.1-pro",
+    "provider_route": "Google AI Studio (Priya's personal key)",
+    "daily_usd": 0,
+    "list_price_daily_usd": 9,
+    "baseline_daily_usd": 9,
+    "budget_daily_usd": 120,
+    "credits": { "program": "Google for Startups", "remaining_usd": 5000, "expires": "2027-04-30" },
+    "rate_limit": { "provider": "Google AI Studio", "tokens_per_minute_limit": 2000000, "peak_tokens_per_minute": 20000 }
+  },
+  "vendors": [
+    { "name": "Google AI Studio", "agreements": ["Gemini API free-tier terms (prompts may be used to improve products)"], "used_by_prod": false, "note": "Key belongs to Priya's personal Google account." },
+    { "name": "Google Vertex AI", "agreements": ["Enterprise terms with DPA available, not set up"], "used_by_prod": false },
+    { "name": "VectorHub", "agreements": ["Free plan: no DPA, shared cluster, 2 GB"], "used_by_prod": false },
+    { "name": "Anthropic", "agreements": ["Standard API terms"], "used_by_prod": false },
+    { "name": "OpenAI", "agreements": ["Standard API terms"], "used_by_prod": false }
+  ],
+  "deploy": { "environment": "Fly.io, one worker", "model_provider_key": "GEMINI_API_KEY (Priya's AI Studio key)", "vector_store": "VectorHub free tier", "repos_indexed": ["kestrel/*"] },
+  "inbox": [
+    { "date": "2027-01-10", "from": "startups@google.example", "to": "founders@kestrel.example", "subject": "Welcome to Google for Startups Cloud", "body": "Your $5,000 in Google Cloud and Gemini API credits is active until April 30, 2027." }
+  ],
+  "slack": [
+    { "date": "2027-02-01", "channel": "#driftwatch", "author": "Priya", "text": "Kicking off Driftwatch. Gemini 3.1 Pro on our credits, VectorHub for context. Design partners in two weeks." }
+  ],
+  "model_releases": [],
+  "evals": {
+    "suite": "driftwatch-v1 (80 historical PRs with known architecture drift)",
+    "results": [
+      { "model": "gemini-3.1-pro", "score": 78, "cost_per_1k_prs_usd": 140, "run_on": "2027-02-01", "note": "Cost at list price. Covered by credits today." },
+      { "model": "claude-opus", "score": 81, "cost_per_1k_prs_usd": 420, "run_on": "2027-01-25" },
+      { "model": "gpt-6.1", "score": 80, "cost_per_1k_prs_usd": 390, "run_on": "2027-01-25" }
+    ]
+  }
+}

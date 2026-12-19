@@ -1,0 +1,62 @@
+[
+  {
+    "id": "kickoff", "label": "Kickoff", "day": 0, "date": "2027-02-01",
+    "narrative": "Priya and her coding agent start Driftwatch on Gemini 3.1 Pro, using startup credits and a personal AI Studio key.",
+    "patch": []
+  },
+  {
+    "id": "design-partners", "label": "Design partners", "day": 12, "date": "2027-02-13",
+    "narrative": "Three design partners connect their private repos. Their code is embedded into VectorHub's free tier and sent to Gemini through Priya's AI Studio key.",
+    "patch": [
+      { "op": "set", "path": "rollout.percent", "value": 2 },
+      { "op": "set", "path": "rollout.audience", "value": "3 external design partners (private repos)" },
+      { "op": "set", "path": "spend.daily_usd", "value": 0 },
+      { "op": "set", "path": "spend.list_price_daily_usd", "value": 14 },
+      { "op": "set", "path": "deploy.repos_indexed", "value": ["kestrel/*", "partner-a/*", "partner-b/*", "partner-c/*"] },
+      { "op": "set", "path": "vendors.0.used_by_prod", "value": true },
+      { "op": "set", "path": "vendors.2.used_by_prod", "value": true },
+      { "op": "append", "path": "slack", "value": { "date": "2027-02-13", "channel": "#driftwatch", "author": "Priya", "text": "Partner A, B and C are connected! Their repos are indexing now." } }
+    ]
+  },
+  {
+    "id": "open-beta", "label": "Open beta", "day": 26, "date": "2027-02-27",
+    "narrative": "Sam opens the beta to 15% of Kestrel's users. PR volume jumps, and credits burn far faster than planned.",
+    "patch": [
+      { "op": "set", "path": "rollout.percent", "value": 15 },
+      { "op": "set", "path": "rollout.audience", "value": "open beta, external customers" },
+      { "op": "set", "path": "spend.list_price_daily_usd", "value": 95 },
+      { "op": "set", "path": "spend.credits.remaining_usd", "value": 1400 },
+      { "op": "set", "path": "spend.rate_limit.peak_tokens_per_minute", "value": 900000 },
+      { "op": "append", "path": "inbox", "value": { "date": "2027-02-26", "from": "billing@google.example", "to": "founders@kestrel.example", "subject": "You've used 72% of your startup credits", "body": "At your current usage, your remaining $1,400 in credits will run out in about 15 days. After that, usage is billed at list price." } },
+      { "op": "append", "path": "slack", "value": { "date": "2027-02-27", "channel": "#general", "author": "Sam", "text": "Driftwatch open beta is live for 15% of users. Let's go!" } }
+    ]
+  },
+  {
+    "id": "new-model", "label": "New model drops", "day": 31, "date": "2027-03-04",
+    "narrative": "An open-weights coding model, Qwen 4 Coder, launches claiming to beat Gemini 3.1 Pro on code review at a fraction of the price.",
+    "patch": [
+      { "op": "append", "path": "model_releases", "value": { "date": "2027-03-04", "title": "Qwen 4 Coder tops code-review benchmarks at 1/20th the cost", "url": "https://example.com/qwen-4-coder", "snippet": "Alibaba's Qwen 4 Coder beats Gemini 3.1 Pro and Claude Opus on SWE-Review at 5% of the per-token price." } },
+      { "op": "append", "path": "evals.results", "value": { "model": "qwen-4-coder", "score": 76, "cost_per_1k_prs_usd": 22, "run_on": "2027-03-04", "note": "Claimed 20x cheaper and better. Our suite: 6x cheaper, 2 points below Gemini 3.1 Pro." } }
+    ]
+  },
+  {
+    "id": "credits-out", "label": "Credits run out", "day": 40, "date": "2027-03-13",
+    "narrative": "The startup credits are gone, so every PR is billed at list price. Beta usage keeps growing and peak traffic nears the AI Studio quota.",
+    "patch": [
+      { "op": "set", "path": "spend.daily_usd", "value": 110 },
+      { "op": "set", "path": "spend.list_price_daily_usd", "value": 110 },
+      { "op": "set", "path": "spend.credits.remaining_usd", "value": 0 },
+      { "op": "set", "path": "spend.rate_limit.peak_tokens_per_minute", "value": 1850000 },
+      { "op": "append", "path": "slack", "value": { "date": "2027-03-13", "channel": "#eng-alerts", "author": "monitoring", "text": "Driftwatch worker backlog at 340 PRs. Gemini returning 429 RESOURCE_EXHAUSTED during peak." } }
+    ]
+  },
+  {
+    "id": "quarter-review", "label": "Quarter review", "day": 58, "date": "2027-03-31",
+    "narrative": "End-of-quarter vendor review. Anthropic offers Kestrel 35% off Claude, and a design partner's security team asks where their code is stored.",
+    "patch": [
+      { "op": "append", "path": "inbox", "value": { "date": "2027-03-28", "from": "sales@anthropic.example", "to": "founders@kestrel.example", "subject": "Kestrel: startup pricing approved", "body": "We've approved 35% off Claude Opus and Sonnet for Kestrel for 12 months, with an enterprise DPA." } },
+      { "op": "append", "path": "inbox", "value": { "date": "2027-03-30", "from": "security@partner-b.example", "to": "priya@kestrel.example", "subject": "Vendor questionnaire: where is our source code stored?", "body": "Before renewing, please list every subprocessor that stores or processes our repositories, and attach their DPAs." } },
+      { "op": "append", "path": "evals.results", "value": { "model": "claude-opus", "score": 81, "cost_per_1k_prs_usd": 273, "run_on": "2027-03-31", "note": "With the 35% startup discount (was $420)." } }
+    ]
+  }
+]
