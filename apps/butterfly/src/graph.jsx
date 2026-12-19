@@ -4,12 +4,12 @@ import { decisionTone, statusOf, STATUS_LABEL } from './state.js'
 // Fixed radial layout: the source transcript at the top, the decision in the middle, and the
 // assumptions spread evenly around the rest of the circle. Units are CSS pixels.
 function layout(count, width, height) {
-  const compact = width < 560
-  const nodeR = compact ? 20 : 24
   const labelW = 150
-  // Compact layouts drop the statement labels; the decision panel lists them instead.
-  const R = compact ? Math.max(80, Math.min(width / 2 - nodeR - 24, height / 2 - nodeR - 40))
-    : Math.max(90, Math.min(width / 2 - labelW / 2 - 12, height / 2 - nodeR - 56, 230))
+  const labelled = Math.min(width / 2 - labelW / 2 - 12, height / 2 - 24 - 56, 230)
+  // When labels would crowd the ring, drop them; the decision panel lists the statements instead.
+  const compact = labelled < 170
+  const nodeR = compact ? 20 : 24
+  const R = compact ? Math.max(80, Math.min(width / 2 - nodeR - 24, height / 2 - nodeR - 40, 200)) : labelled
   const angles = Array.from({ length: count }, (_, i) => -90 + (i + 1) * 360 / (count + 1))
   return { compact, nodeR, labelW, R, angles, decisionR: compact ? 28 : 34 }
 }

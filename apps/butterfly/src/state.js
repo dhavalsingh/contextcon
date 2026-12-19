@@ -12,8 +12,10 @@ export const emptyState = {
   error: null,
 }
 
-export function hydrate(serverState) {
-  return { ...emptyState, ...serverState }
+// events_applied is a list of event ids; a count from the server becomes the first n ids.
+export function hydrate(serverState, eventIds = []) {
+  const applied = serverState.events_applied
+  return { ...emptyState, ...serverState, events_applied: typeof applied === 'number' ? eventIds.slice(0, applied) : applied || [] }
 }
 
 // Graph node id for an agent: routines sit on their assumption, the extractor on the transcript.

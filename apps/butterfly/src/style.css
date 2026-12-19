@@ -57,7 +57,7 @@
 }
 body { background: var(--canvas); }
 button { cursor: default; }
-button:focus-visible, [role=button]:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button:focus-visible, [role=button]:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 button:disabled { cursor: default; }
 
 .tint-holding { background: color-mix(in oklch, var(--holding) var(--tint), transparent); }

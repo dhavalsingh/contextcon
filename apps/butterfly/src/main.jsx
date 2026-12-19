@@ -8,7 +8,7 @@ import { Graph, Legend } from './graph.jsx'
 import { Panel, Notifications, formatDate } from './panel.jsx'
 import './style.css'
 
-const reducer = (state, action) => action.type === 'hydrate' ? hydrate(action.state) : apply(state, action)
+const reducer = (state, action) => action.type === 'hydrate' ? hydrate(action.state, events.map(e => e.id)) : apply(state, action)
 const modeKey = 'butterfly.mode'
 const readMode = () => { try { return localStorage.getItem(modeKey) || 'replay' } catch { return 'replay' } }
 
@@ -38,7 +38,7 @@ function App() {
     catch (e) { dispatch({ type: 'error', message: e.message }) }
   }
 
-  return <div className="flex min-h-dvh flex-col lg:h-dvh" data-streaming={state.streaming || undefined}>
+  return <div className="flex min-h-dvh flex-col xl:h-dvh" data-streaming={state.streaming || undefined}>
     <Header tab={tab} setTab={setTab} day={state.day} />
     {tab === 'demo' ? <>
       <main className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[20rem_minmax(0,1fr)_24rem]">
@@ -128,11 +128,11 @@ function AddAssumption({ onAdd, disabled }) {
     onAdd(draft.trim())
     setDraft('')
   }
-  return <form onSubmit={submit} className="flex items-center gap-2 rounded-lg border border-line bg-canvas p-1 pl-3 focus-within:border-muted">
+  return <form onSubmit={submit} className="flex items-center gap-2 rounded-lg border border-line bg-canvas p-1 pl-3 focus-within:border-ink">
     <label htmlFor="new-assumption" className="sr-only">New assumption behind the decision</label>
     <input id="new-assumption" value={draft} onChange={e => setDraft(e.target.value)} autoComplete="off"
       placeholder="Add an assumption behind D1"
-      className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none placeholder:text-muted" />
+      className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none focus-visible:outline-none placeholder:text-muted" />
     <button disabled={disabled || !draft.trim()} className="flex items-center gap-1 rounded-md bg-raised px-3 py-1.5 text-sm font-medium hover:bg-line disabled:text-muted disabled:hover:bg-raised">
       <Plus size={14} weight="bold" aria-hidden="true" />Add
     </button>
