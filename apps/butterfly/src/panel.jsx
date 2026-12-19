@@ -174,7 +174,7 @@ function TranscriptPanel({ state }) {
 
 const urgencyIcon = { none: CheckCircle, note: Info, alert: Warning, urgent: WarningOctagon }
 
-export function Notifications({ notifications }) {
+export function Notifications({ notifications, when = n => dayLabel(n.day) }) {
   const arrived = useArrived(notifications.map(n => n.id))
   if (!notifications.length) return <p className="text-sm text-muted">Messages from the decision agent to H1 show up here.</p>
   return <ol className="space-y-3">
@@ -186,7 +186,7 @@ export function Notifications({ notifications }) {
         <p className="flex items-center gap-1.5 text-xs">
           <Icon weight="fill" size={15} style={{ color: `var(--${tone})` }} aria-hidden="true" />
           <span className="font-semibold">{URGENCY_LABEL[n.urgency]}</span>
-          <span className="text-muted">· {dayLabel(n.day)}</span>
+          <span className="text-muted">· {when(n)}</span>
         </p>
         <h3 className="mt-2 font-semibold leading-snug">{n.title}</h3>
         <p className="mt-1.5 text-sm leading-relaxed">{n.message}</p>

@@ -17,7 +17,7 @@ npm run dev        # builds the UI and serves http://127.0.0.1:3100
 Click the next step on the timeline. **Replay** (the default) plays the committed run from `recordings/`, makes no API calls and can't fail on stage. **Live** runs the agents for real, takes about a minute per click and overwrites that click's recording if every agent finished. Reset starts over.
 
 - **Add assumption** turns one sentence into a new assumption and checks it right away. Added assumptions are only checked again on live clicks.
-- **Real session** runs the extractor on our own coding session. Make the file first, as it isn't in the repo: `node server/real-session.mjs <session.jsonl>` writes a key-redacted copy to `.local/real-session.md`. Redaction is best-effort, so read the file before you demo it.
+- **Real session** runs the extractor on our own coding session. **Run checks** then runs every assumption's routine once against the real world (live Crustdata search, public pages, and this repo's files and commits), followed by each decision's agent. Each card shows when its routine is due next. Make the file first, as it isn't in the repo: `node server/real-session.mjs <session.jsonl>` writes a key-redacted copy to `.local/real-session.md`. Redaction is best-effort, so read the file before you demo it.
 - `npm test` checks replay and the routine schedule without API calls. `npx vite` with `?mock` runs the UI from the recordings without the server.
 
 ## How it works

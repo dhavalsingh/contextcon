@@ -69,6 +69,11 @@ app.post('/api/extract', bodyLimit({ maxSize: 400000 }), async c => {
   return exclusive(c, send => engine.extractTranscript(text, send))
 })
 
+app.post('/api/real/check', c => {
+  if (!engine.real.decisions.length) return c.text('Find decisions in the real session first.', 409)
+  return exclusive(c, send => engine.runRealChecks(send))
+})
+
 app.get('*', serveStatic({ root: dist }))
 app.get('*', c => existsSync(`${dist}/index.html`)
   ? c.html(readFileSync(`${dist}/index.html`, 'utf8'))

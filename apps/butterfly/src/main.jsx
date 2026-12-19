@@ -3,8 +3,8 @@ import { useEffect, useReducer, useState } from 'react'
 import { ArrowCounterClockwise, Butterfly, Check, SpinnerGap, WarningCircle, Plus } from '@phosphor-icons/react'
 import events from '../story/events.json'
 import * as api from './api.js'
-import { apply, emptyState, hydrate, cadenceLabel } from './state.js'
-import { Graph, Legend } from './graph.jsx'
+import { apply, emptyState, hydrate, cadenceLabel, STATUS_LABEL } from './state.js'
+import { Graph, Legend, StatusDot } from './graph.jsx'
 import { Panel, Notifications, formatDate } from './panel.jsx'
 import './style.css'
 
@@ -145,43 +145,84 @@ function AddAssumption({ onAdd, disabled }) {
 
 function RealSession() {
   const [state, dispatch] = useReducer(apply, emptyState)
-  const ran = state.streaming || state.extractions.length > 0 || state.error
+  const [phase, setPhase] = useState(null) // 'extract' | 'check' while a stream runs
+  const found = state.extractions.length > 0
+  const checked = state.checks.length > 0
   const text = state.activity.source?.filter(i => i.kind === 'text').map(i => i.text).join('')
-  function start() {
-    dispatch({ type: 'stream_start' })
-    api.extractRealSession(dispatch)
+  function go(kind) {
+    setPhase(kind)
+    dispatch({ type: 'stream_start', keep: kind === 'check' })
+    const start = kind === 'check' ? api.runRealChecks : api.extractRealSession
+    start(ev => { dispatch(ev); if (ev.type === 'done' || ev.type === 'error') setPhase(null) })
   }
+  const button = (kind, label, busy, primary) => <button onClick={() => go(kind)} disabled={state.streaming}
+    className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-70 ${primary ? 'bg-ink text-canvas hover:opacity-90' : 'bg-raised hover:text-ink'}`}>
+    {phase === kind && <SpinnerGap size={15} className="motion-safe:animate-spin" aria-hidden="true" />}
+    {phase === kind ? busy : label}
+  </button>
   return <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div>
         <h2 className="text-lg font-semibold">Our own coding session</h2>
-        <p className="mt-1 text-sm text-muted">Run the extractor on the session where we built Butterfly.</p>
+        <p className="mt-1 text-sm text-muted">Find the decisions in the session where we built Butterfly, then check each assumption against the real world.</p>
       </div>
-      <button onClick={start} disabled={state.streaming}
-        className="flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-canvas hover:opacity-90 disabled:opacity-70">
-        {state.streaming && <SpinnerGap size={15} className="motion-safe:animate-spin" aria-hidden="true" />}
-        {state.streaming ? 'Reading' : ran ? 'Run again' : 'Find decisions'}
-      </button>
+      <div className="flex gap-2">
+        {button('extract', found ? 'Find again' : 'Find decisions', 'Reading', !found)}
+        {found && button('check', checked ? 'Check again' : 'Run checks', 'Checking', true)}
+      </div>
     </div>
     {state.error && <p role="alert" className="mt-6 flex items-center gap-1.5 text-sm text-broken"><WarningCircle size={16} aria-hidden="true" />{state.error}</p>}
-    {text && <p className="mt-6 text-sm leading-relaxed text-muted">{text}</p>}
+    {text && !found && <p className="mt-6 text-sm leading-relaxed text-muted">{text}</p>}
     <ol className="mt-6 space-y-4">
-      {state.extractions.map(({ decision, assumptions }) => <li key={decision.id} className="arrive rounded-lg bg-side p-5">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted">Decision {decision.id}</p>
-        <h3 className="mt-1 font-semibold leading-snug">{decision.title}</h3>
-        <ul className="mt-4 space-y-4">
-          {assumptions.map(a => <li key={a.id} className="flex gap-3 text-sm">
-            <span className="w-14 shrink-0 font-medium text-muted">{a.id.split('-').at(-1)}</span>
-            <div className="min-w-0">
-              <p className="leading-relaxed">{a.statement}</p>
-              {a.quote && <p className="mt-1 italic leading-relaxed text-muted">“{a.quote.replace(/^["“”']+|["“”']+$/g, '')}”</p>}
-              <p className="mt-1 text-xs text-muted">{cadenceLabel(a.cadence_days)}</p>
-            </div>
-          </li>)}
-        </ul>
-      </li>)}
+      {state.extractions.map(({ decision, assumptions }) => {
+        const notes = state.notifications.filter(n => n.decision_id === decision.id)
+        return <li key={decision.id} className="arrive rounded-lg bg-side p-5">
+          <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted">
+            Decision {decision.id}
+            {state.running[decision.id] && <SpinnerGap size={13} className="motion-safe:animate-spin" aria-label="Deciding" />}
+          </p>
+          <h3 className="mt-1 font-semibold leading-snug">{decision.title}</h3>
+          <ul className="mt-4 space-y-5">
+            {assumptions.map(a => <RealAssumption key={a.id} state={state} assumption={a} />)}
+          </ul>
+          {notes.length > 0 && <div className="mt-5"><Notifications notifications={notes} when={n => `To ${n.to}, ${formatDate(n.date)}`} /></div>}
+        </li>
+      })}
     </ol>
   </main>
+}
+
+const addDays = (date, days) => new Date(Date.parse(date + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10)
+
+function RealAssumption({ state, assumption: a }) {
+  const check = state.checks.findLast(c => c.assumption_id === a.id)
+  const running = state.running[a.id]
+  const step = state.activity[a.id]?.findLast(i => i.kind === 'tool')
+  return <li className="flex gap-3 text-sm">
+    <span className="mt-1.5"><StatusDot status={check?.status || 'unknown'} size={10} /></span>
+    <span className="w-7 shrink-0 font-medium text-muted">{a.id}</span>
+    <div className="min-w-0 flex-1">
+      <p className="leading-relaxed">{a.statement}</p>
+      {a.quote && <p className="mt-1 italic leading-relaxed text-muted">“{a.quote.replace(/^["“”']+|["“”']+$/g, '')}”</p>}
+      <p className="mt-1 text-xs text-muted">
+        {cadenceLabel(a.cadence_days)}{check && `, next on ${formatDate(addDays(check.date, a.cadence_days))}`}
+      </p>
+      {running && <p className="mt-2 flex items-start gap-2 text-muted">
+        <SpinnerGap className="mt-0.5 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+        <span>{step ? <><code className="text-[13px]">{step.name}</code>{step.preview && <span className="block text-xs leading-relaxed">{step.preview}</span>}</> : 'Starting'}</span>
+      </p>}
+      {check && !running && <div className="mt-2 rounded-md bg-canvas p-3">
+        <p className="text-xs font-medium">{STATUS_LABEL[check.status]}</p>
+        <p className="mt-1 leading-relaxed">{check.summary}</p>
+        {check.evidence?.length > 0 && <ul className="mt-2 space-y-1">
+          {check.evidence.map((e, i) => <li key={i} className="text-xs leading-relaxed text-muted">
+            <span className="font-medium text-ink">{e.source}</span> {e.detail}
+            {e.url && <> <a href={e.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">link</a></>}
+          </li>)}
+        </ul>}
+      </div>}
+    </div>
+  </li>
 }
 
 createRoot(document.getElementById('root')).render(<App />)

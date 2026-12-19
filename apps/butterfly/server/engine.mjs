@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { events, extraction, transcript, initialWorld, applyEvent, isDue, nextDueDay } from './world.mjs'
-import { extract, extractAssumption, routine, decide } from './agents.mjs'
+import { extract, extractAssumption, routine, decide, realContext } from './agents.mjs'
 
 export const recordingFile = id => new URL(`../recordings/${id}.ndjson`, import.meta.url)
 export const realSessionFile = new URL('../.local/real-session.md', import.meta.url)
@@ -127,12 +127,45 @@ export async function addAssumption(statement, output) {
   send({ type: 'done' })
 }
 
+// The last extraction of a transcript, which "Run checks" then checks against the real world.
+export let real = { decisions: [], assumptions: [], checks: [], notifications: [] }
+
 export async function extractTranscript(text, send) {
   send({ type: 'agent_start', agent: 'extractor', id: 'D1' })
   let result = null
-  try { result = await extract({ text, world: state.world, send }) } catch {}
+  try { result = await extract({ text, world: state.world, send, ctx: realContext() }) } catch {}
+  if (result) real = { ...result, checks: [], notifications: [] }
   for (const decision of result?.decisions || [])
     send({ type: 'extraction', decision, assumptions: result.assumptions.filter(a => a.decision_id === decision.id) })
   send({ type: 'agent_end', agent: 'extractor', id: 'D1', isError: !result })
   send(result ? { type: 'done' } : { type: 'error', message: 'The extractor could not finish.' })
+}
+
+// One run of every routine and decision agent from the last extraction, with live tools.
+export async function runRealChecks(send) {
+  const ctx = realContext()
+  await Promise.all(real.decisions.map(async decision => {
+    const assumptions = real.assumptions.filter(a => a.decision_id === decision.id)
+    await Promise.all(assumptions.map(async assumption => {
+      send({ type: 'agent_start', agent: 'routine', id: assumption.id })
+      const prior = real.checks.filter(c => c.assumption_id === assumption.id)
+      let args = null
+      try { args = await routine({ decision, assumption, others: assumptions.filter(a => a !== assumption), checks: prior, send, ctx }) } catch (e) { console.error(`real routine ${assumption.id}:`, e.message) }
+      const check = { id: `${assumption.id}-${prior.length}`, assumption_id: assumption.id, day: 0, date: ctx.date,
+        ...(args ?? { status: prior.at(-1)?.status ?? 'holding', summary: 'The routine could not finish this check.', changed: 'unknown', evidence: [], error: true }) }
+      real.checks.push(check)
+      send({ type: 'check', check })
+      send({ type: 'agent_end', agent: 'routine', id: assumption.id, isError: !args })
+    }))
+    send({ type: 'agent_start', agent: 'decision', id: decision.id })
+    let args = null
+    try { args = await decide({ decision, assumptions, checks: real.checks, notifications: real.notifications.filter(n => n.decision_id === decision.id), send, ctx }) } catch (e) { console.error(`real decision ${decision.id}:`, e.message) }
+    if (args) {
+      const notification = { id: `${decision.id}-N-${real.notifications.length}`, decision_id: decision.id, day: 0, date: ctx.date, to: decision.owner, ...args }
+      real.notifications.push(notification)
+      send({ type: 'notification', notification })
+    }
+    send({ type: 'agent_end', agent: 'decision', id: decision.id, isError: !args })
+  }))
+  send({ type: 'done' })
 }

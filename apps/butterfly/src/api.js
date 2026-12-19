@@ -22,6 +22,7 @@ const speed = Number(params.get('speed')) || 1
 export const runEvent = (eventId, mode, onEvent) => stream(`/api/events/${eventId}?mode=${mode}&speed=${speed}`, undefined, onEvent)
 export const addAssumption = (statement, onEvent) => stream('/api/assumptions', { statement }, onEvent)
 export const extractRealSession = onEvent => stream('/api/extract', { source: 'real' }, onEvent)
+export const runRealChecks = onEvent => stream('/api/real/check', undefined, onEvent)
 
 // POSTs and hands each NDJSON line to onEvent, ending with a done or error event either way.
 async function stream(path, body, onEvent) {

@@ -20,7 +20,7 @@ export const nodeOf = (agent, id) => agent === 'extractor' ? 'source' : id
 export function apply(state, ev) {
   switch (ev.type) {
     case 'stream_start':
-      return { ...state, streaming: true, error: null, running: {}, extractions: [] }
+      return { ...state, streaming: true, error: null, running: {}, ...(!ev.keep && { extractions: [], checks: [], notifications: [] }) }
     case 'event':
       return {
         ...state, day: ev.event.day,
