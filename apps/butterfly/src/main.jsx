@@ -1,0 +1,183 @@
+import { createRoot } from 'react-dom/client'
+import { useEffect, useReducer, useState } from 'react'
+import { ArrowCounterClockwise, Butterfly, Check, SpinnerGap, WarningCircle, Plus } from '@phosphor-icons/react'
+import events from '../story/events.json'
+import * as api from './api.js'
+import { apply, emptyState, hydrate, cadenceLabel } from './state.js'
+import { Graph, Legend } from './graph.jsx'
+import { Panel, Notifications, formatDate } from './panel.jsx'
+import './style.css'
+
+const reducer = (state, action) => action.type === 'hydrate' ? hydrate(action.state, events.map(e => e.id)) : apply(state, action)
+const modeKey = 'butterfly.mode'
+const readMode = () => { try { return localStorage.getItem(modeKey) || 'replay' } catch { return 'replay' } }
+
+function App() {
+  const [tab, setTab] = useState('demo')
+  const [state, dispatch] = useReducer(reducer, emptyState)
+  const [selected, setSelected] = useState(null)
+  const [mode, setMode] = useState(readMode)
+  const [pending, setPending] = useState(null)
+
+  useEffect(() => { api.getState().then(s => dispatch({ type: 'hydrate', state: s }), e => dispatch({ type: 'error', message: e.message })) }, [])
+  useEffect(() => { try { localStorage.setItem(modeKey, mode) } catch {} }, [mode])
+
+  const focus = selected && (selected === 'source' || selected === state.decision?.id || state.assumptions.some(a => a.id === selected))
+    ? selected : state.decision?.id || 'source'
+
+  function run(start, onEvent = () => {}) {
+    dispatch({ type: 'stream_start' })
+    start(ev => { onEvent(ev); dispatch(ev) })
+  }
+  const running = state.streaming ? pending : null
+  const next = events.find(e => e.id !== running && !state.events_applied.includes(e.id))
+  const runNext = () => { setPending(next.id); run(on => api.runEvent(next.id, mode, on)) }
+  const add = statement => run(on => api.addAssumption(statement, on), ev => ev.type === 'extraction' && setSelected(ev.assumptions.at(-1).id))
+  async function reset() {
+    try { await api.reset(); dispatch({ type: 'hydrate', state: await api.getState() }); setSelected(null) }
+    catch (e) { dispatch({ type: 'error', message: e.message }) }
+  }
+
+  return <div className="flex min-h-dvh flex-col xl:h-dvh" data-streaming={state.streaming || undefined}>
+    <Header tab={tab} setTab={setTab} day={state.day} />
+    {tab === 'demo' ? <>
+      <main className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[20rem_minmax(0,1fr)_24rem]">
+        <section className="relative flex min-h-[30rem] flex-col md:col-start-1 xl:col-start-2 xl:row-start-1">
+          <div className="relative min-h-0 flex-1"><Graph state={state} selected={focus} onSelect={setSelected} /></div>
+          <div className="flex flex-col gap-3 px-4 pb-4 sm:px-6">
+            {state.decision && <AddAssumption onAdd={add} disabled={state.streaming} />}
+            <Legend />
+          </div>
+        </section>
+        <aside aria-label="Details" className="min-h-0 overflow-y-auto bg-side px-4 py-6 sm:px-6 md:row-span-2 xl:col-start-3 xl:row-span-1 xl:row-start-1">
+          <Panel state={state} selected={focus} onSelect={setSelected} />
+        </aside>
+        <aside aria-label="Notifications to H1" className="min-h-0 overflow-y-auto bg-side px-4 py-6 sm:px-6 xl:col-start-1 xl:row-start-1">
+          <h2 className="mb-4 text-xs font-medium uppercase tracking-wide text-muted">To H1</h2>
+          <Notifications notifications={state.notifications} />
+        </aside>
+      </main>
+      <Timeline state={state} next={next} running={running} onNext={runNext} mode={mode} setMode={setMode} onReset={reset} />
+    </> : <RealSession />}
+  </div>
+}
+
+function Header({ tab, setTab, day }) {
+  const event = day !== null && events.findLast(e => e.day <= day)
+  return <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-4 py-3 sm:px-6">
+    <h1 className="flex items-center gap-2 font-semibold"><Butterfly size={22} weight="duotone" aria-hidden="true" />Butterfly</h1>
+    <Segmented label="View" value={tab} onChange={setTab} options={[['demo', 'Demo'], ['real', 'Real session']]} />
+    <p className="ml-auto text-sm text-muted tabular-nums">
+      {api.isMock && <span className="mr-3 rounded bg-raised px-1.5 py-0.5 text-xs">Mock data</span>}
+      {event ? `Day ${day} · ${formatDate(event.date)}` : 'Before the hackathon'}
+    </p>
+  </header>
+}
+
+function Segmented({ label, value, onChange, options, disabled }) {
+  return <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-raised p-0.5 text-sm">
+    {options.map(([id, text]) => <button key={id} role="radio" aria-checked={value === id} disabled={disabled} onClick={() => onChange(id)}
+      className={`rounded-md px-3 py-1 transition-colors ${value === id ? 'bg-canvas font-medium shadow-sm' : 'text-muted hover:text-ink'}`}>{text}</button>)}
+  </div>
+}
+
+function Timeline({ state, next, running, onNext, mode, setMode, onReset }) {
+  const current = events.findLast(e => state.events_applied.includes(e.id))
+  return <footer className="border-t border-line bg-side px-4 py-4 sm:px-6">
+    <div className="mb-3 flex min-h-5 items-center gap-2 text-sm">
+      {state.error ? <p role="alert" className="flex items-center gap-1.5 text-broken"><WarningCircle size={16} aria-hidden="true" />{state.error}</p>
+        : current ? <p className="text-muted"><span className="font-medium text-ink">{current.label}.</span> {current.narrative}</p>
+          : <p className="text-muted">Start with the hackathon, where H1 and the HLD agent make the decision.</p>}
+    </div>
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <ol className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {events.map(e => {
+          const busy = e.id === running
+          const done = !busy && state.events_applied.includes(e.id)
+          const isNext = busy || (!running && e === next)
+          return <li key={e.id}>
+            <button onClick={onNext} disabled={!isNext || state.streaming} aria-current={isNext ? 'step' : undefined}
+              className={`flex h-full w-full flex-col items-start rounded-lg px-3 py-2 text-left transition-colors ${busy || done ? 'bg-raised'
+                : isNext ? 'bg-ink text-canvas hover:opacity-90' : 'text-muted'}`}>
+              <span className="flex items-center gap-1.5 text-sm font-medium">
+                {done && <Check size={14} weight="bold" aria-label="Done" />}
+                {busy && <SpinnerGap size={14} className="motion-safe:animate-spin" aria-label="Running" />}
+                {e.label}
+              </span>
+              <span className={`text-xs tabular-nums ${isNext && !busy ? 'opacity-70' : 'text-muted'}`}>Day {e.day} · {formatDate(e.date)}</span>
+            </button>
+          </li>
+        })}
+      </ol>
+      <div className="flex items-center gap-2">
+        <Segmented label="Run mode" value={mode} onChange={setMode} disabled={state.streaming} options={[['replay', 'Replay'], ['live', 'Live']]} />
+        <button onClick={onReset} disabled={state.streaming} title="Reset to before the hackathon" aria-label="Reset"
+          className="grid size-8 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-50">
+          <ArrowCounterClockwise size={17} />
+        </button>
+      </div>
+    </div>
+  </footer>
+}
+
+function AddAssumption({ onAdd, disabled }) {
+  const [draft, setDraft] = useState('')
+  function submit(e) {
+    e.preventDefault()
+    if (!draft.trim() || disabled) return
+    onAdd(draft.trim())
+    setDraft('')
+  }
+  return <form onSubmit={submit} className="flex items-center gap-2 rounded-lg border border-line bg-canvas p-1 pl-3 focus-within:border-ink">
+    <label htmlFor="new-assumption" className="sr-only">New assumption behind the decision</label>
+    <input id="new-assumption" value={draft} onChange={e => setDraft(e.target.value)} autoComplete="off"
+      placeholder="Add an assumption behind D1"
+      className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none focus-visible:outline-none placeholder:text-muted" />
+    <button disabled={disabled || !draft.trim()} className="flex items-center gap-1 rounded-md bg-raised px-3 py-1.5 text-sm font-medium hover:bg-line disabled:text-muted disabled:hover:bg-raised">
+      <Plus size={14} weight="bold" aria-hidden="true" />Add
+    </button>
+  </form>
+}
+
+function RealSession() {
+  const [state, dispatch] = useReducer(apply, emptyState)
+  const ran = state.streaming || state.extractions.length > 0 || state.error
+  const text = state.activity.source?.filter(i => i.kind === 'text').map(i => i.text).join('')
+  function start() {
+    dispatch({ type: 'stream_start' })
+    api.extractRealSession(dispatch)
+  }
+  return <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 className="text-lg font-semibold">Our own coding session</h2>
+        <p className="mt-1 text-sm text-muted">Run the extractor on the session where we built Butterfly.</p>
+      </div>
+      <button onClick={start} disabled={state.streaming}
+        className="flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-medium text-canvas hover:opacity-90 disabled:opacity-70">
+        {state.streaming && <SpinnerGap size={15} className="motion-safe:animate-spin" aria-hidden="true" />}
+        {state.streaming ? 'Reading' : ran ? 'Run again' : 'Find decisions'}
+      </button>
+    </div>
+    {state.error && <p role="alert" className="mt-6 flex items-center gap-1.5 text-sm text-broken"><WarningCircle size={16} aria-hidden="true" />{state.error}</p>}
+    {text && <p className="mt-6 text-sm leading-relaxed text-muted">{text}</p>}
+    <ol className="mt-6 space-y-4">
+      {state.extractions.map(({ decision, assumptions }) => <li key={decision.id} className="arrive rounded-lg bg-side p-5">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted">Decision {decision.id}</p>
+        <h3 className="mt-1 font-semibold leading-snug">{decision.title}</h3>
+        <ul className="mt-4 space-y-4">
+          {assumptions.map(a => <li key={a.id} className="flex gap-3 text-sm">
+            <span className="w-14 shrink-0 font-medium text-muted">{a.id.split('-').at(-1)}</span>
+            <div className="min-w-0">
+              <p className="leading-relaxed">{a.statement}</p>
+              {a.quote && <p className="mt-1 italic leading-relaxed text-muted">“{a.quote}”</p>}
+              <p className="mt-1 text-xs text-muted">{cadenceLabel(a.cadence_days)}</p>
+            </div>
+          </li>)}
+        </ul>
+      </li>)}
+    </ol>
+  </main>
+}
+
+createRoot(document.getElementById('root')).render(<App />)

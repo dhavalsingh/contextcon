@@ -24,3 +24,7 @@ apps/demo/.bin/
 # Python apps
 __pycache__/
 .venv/
+
+# Butterfly: real transcripts and their extractions stay local
+apps/butterfly/.local/
+apps/butterfly/dist/

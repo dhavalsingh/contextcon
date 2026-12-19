@@ -1,0 +1,49 @@
+{"type":"event","event":{"id":"ship-5","label":"Ship to 5%","day":7,"date":"2026-12-26","narrative":"Everyone liked the demo. Butterfly is productionized and rolled out to 5% of users behind a PostHog flag. Prod still calls Opus through H1's OpenRouter key."},"t":0}
+{"type":"world","world":{"day":7,"date":"2026-12-26","company":"Crustdata","team":"Butterfly","rollout":{"flag":"butterfly-proactive","tool":"PostHog","percent":5,"eligible_users":40000,"audience":"external customers"},"spend":{"model":"claude-opus","provider_route":"OpenRouter (personal key)","daily_usd":19,"baseline_daily_usd":12,"budget_daily_usd":150,"rate_limit":{"provider":"Anthropic","tokens_per_minute_limit":400000,"peak_tokens_per_minute":40000}},"vendors":[{"name":"Anthropic","agreements":["Enterprise agreement with DPA","20% discount on Opus, renews 2027-06-30"],"used_by_prod":false},{"name":"OpenRouter","agreements":[],"used_by_prod":true,"note":"Personal account of H1. No DPA, no BAA, no enterprise terms."},{"name":"OpenAI","agreements":["Standard API terms with DPA"],"used_by_prod":false}],"deploy":{"environment":"production","model_provider_key":"OPENROUTER_API_KEY (personal)"},"inbox":[{"date":"2026-12-01","from":"partnerships@anthropic.example","to":"cto@crustdata.example","subject":"Your enterprise discount is active","body":"Confirming 20% off Claude Opus usage through June 30, 2027."}],"slack":[{"date":"2026-12-19","channel":"#hackathon","author":"H1","text":"Butterfly team is building the proactive agent on Opus. POC only, cost is fine."},{"date":"2026-12-26","channel":"#launches","author":"H1","text":"Butterfly proactive agent is live for 5% of customers! Flag: butterfly-proactive."}],"model_releases":[],"evals":{"suite":"butterfly-proactive-v1 (120 recorded agent transcripts, graded assumption checks)","results":[{"model":"claude-opus","score":84,"cost_per_1k_runs_usd":310,"run_on":"2026-12-19"}]}},"t":300}
+{"type":"routine_skipped","id":"A3","next_due_day":30,"t":600}
+{"type":"agent_start","agent":"routine","id":"A1","t":800}
+{"type":"agent_start","agent":"routine","id":"A2","t":1250}
+{"type":"tool","agent":"routine","id":"A1","name":"get_rollout","status":"start","isError":false,"t":1300}
+{"type":"agent_start","agent":"routine","id":"A4","t":1700}
+{"type":"tool","agent":"routine","id":"A2","name":"crustdata_web_search","status":"start","isError":false,"t":1750}
+{"type":"agent_start","agent":"routine","id":"A5","t":2150}
+{"type":"tool","agent":"routine","id":"A1","name":"get_rollout","status":"end","isError":false,"preview":"butterfly-proactive is at 5% of 40,000 users, external customers.","t":2200}
+{"type":"tool","agent":"routine","id":"A4","name":"get_evals","status":"start","isError":false,"t":2200}
+{"type":"tool","agent":"routine","id":"A2","name":"crustdata_web_search","status":"end","isError":false,"preview":"No release this week beats Opus on reasoning.","t":2650}
+{"type":"tool","agent":"routine","id":"A5","name":"get_vendors","status":"start","isError":false,"t":2650}
+{"type":"tool","agent":"routine","id":"A1","name":"get_spend","status":"start","isError":false,"t":2700}
+{"type":"tool","agent":"routine","id":"A4","name":"get_evals","status":"end","isError":false,"preview":"claude-opus: 84 on butterfly-proactive-v1. No new runs.","t":3100}
+{"type":"check","check":{"id":"A2-7","assumption_id":"A2","day":7,"status":"holding","summary":"Opus still leads our options on reasoning at its price.","changed":"nothing","evidence":[{"source":"Crustdata web search","detail":"No new frontier model releases since day 0."}]},"t":3150}
+{"type":"agent_end","agent":"routine","id":"A2","isError":false,"t":3500}
+{"type":"tool","agent":"routine","id":"A5","name":"get_vendors","status":"end","isError":false,"preview":"OpenRouter has no DPA or BAA. Prod uses OPENROUTER_API_KEY (personal).","t":3550}
+{"type":"tool","agent":"routine","id":"A1","name":"get_spend","status":"end","isError":false,"preview":"$19 a day, up from $12. Budget is $150 a day.","t":3600}
+{"type":"check","check":{"id":"A4-7","assumption_id":"A4","day":7,"status":"holding","summary":"Opus scores 84 on our proactive-agent evals.","changed":"nothing","evidence":[{"source":"Evals","detail":"claude-opus: 84 on butterfly-proactive-v1."}]},"t":3600}
+{"type":"agent_end","agent":"routine","id":"A4","isError":false,"t":3950}
+{"type":"tool","agent":"routine","id":"A5","name":"get_rollout","status":"start","isError":false,"t":4050}
+{"type":"check","check":{"id":"A1-7","assumption_id":"A1","day":7,"status":"drifting","summary":"Real customers use it now, so this is no longer a POC. Spend is still small.","changed":"Rollout went from internal only to 5% of customers. Spend rose from $12 to $19 a day.","evidence":[{"source":"PostHog flag","detail":"butterfly-proactive is on for 5% of customers."},{"source":"Billing","detail":"Model spend is $19 a day, up from $12."},{"source":"#launches Slack","detail":"H1: \"Butterfly proactive agent is live for 5% of customers!\""}]},"t":4100}
+{"type":"agent_end","agent":"routine","id":"A1","isError":false,"t":4450}
+{"type":"tool","agent":"routine","id":"A5","name":"get_rollout","status":"end","isError":false,"preview":"Live for 5% of customers.","t":4950}
+{"type":"text","agent":"routine","id":"A5","text":"Customer ","t":5495}
+{"type":"text","agent":"routine","id":"A5","text":"data ","t":5540}
+{"type":"text","agent":"routine","id":"A5","text":"now ","t":5585}
+{"type":"text","agent":"routine","id":"A5","text":"reaches ","t":5630}
+{"type":"text","agent":"routine","id":"A5","text":"a ","t":5675}
+{"type":"text","agent":"routine","id":"A5","text":"vendor ","t":5720}
+{"type":"text","agent":"routine","id":"A5","text":"with ","t":5765}
+{"type":"text","agent":"routine","id":"A5","text":"no ","t":5810}
+{"type":"text","agent":"routine","id":"A5","text":"agreement. ","t":5855}
+{"type":"text","agent":"routine","id":"A5","text":"This ","t":5900}
+{"type":"text","agent":"routine","id":"A5","text":"is ","t":5945}
+{"type":"text","agent":"routine","id":"A5","text":"a ","t":5990}
+{"type":"text","agent":"routine","id":"A5","text":"compliance ","t":6035}
+{"type":"text","agent":"routine","id":"A5","text":"problem, ","t":6080}
+{"type":"text","agent":"routine","id":"A5","text":"not ","t":6125}
+{"type":"text","agent":"routine","id":"A5","text":"a ","t":6170}
+{"type":"text","agent":"routine","id":"A5","text":"cost ","t":6215}
+{"type":"text","agent":"routine","id":"A5","text":"one.","t":6260}
+{"type":"check","check":{"id":"A5-7","assumption_id":"A5","day":7,"status":"broken","summary":"Customer data now goes through H1's personal OpenRouter account, which has no DPA or BAA with us.","changed":"Prod went live for 5% of customers on the personal OpenRouter key.","evidence":[{"source":"Vendors","detail":"OpenRouter: no DPA, no BAA, no enterprise terms."},{"source":"Deploy config","detail":"production uses OPENROUTER_API_KEY (personal)."},{"source":"PostHog flag","detail":"butterfly-proactive is on for 5% of customers."}]},"t":6760}
+{"type":"agent_end","agent":"routine","id":"A5","isError":false,"t":7110}
+{"type":"agent_start","agent":"decision","id":"D1","t":7510}
+{"type":"notification","notification":{"id":"N-7","decision_id":"D1","day":7,"to":"H1","urgency":"urgent","title":"Customer data is going through a personal OpenRouter key","message":"Butterfly is live for 5% of customers, and prod still calls Opus through H1's personal OpenRouter key. OpenRouter has no DPA or BAA with Crustdata, so this is a compliance problem today. Cost also starts to matter now that this is no longer a POC.","next_steps":["Move prod to the Anthropic enterprise key, which has a DPA","Remove H1's OpenRouter key from the prod config","Set a daily spend budget for Butterfly"],"assumption_ids":["A5","A1"]},"t":8710}
+{"type":"agent_end","agent":"decision","id":"D1","isError":false,"t":9060}
+{"type":"done","t":9410}

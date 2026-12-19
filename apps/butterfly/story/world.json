@@ -1,0 +1,34 @@
+{
+  "day": 0,
+  "date": "2026-12-19",
+  "company": "Crustdata",
+  "team": "Butterfly",
+  "rollout": { "flag": "butterfly-proactive", "tool": "PostHog", "percent": 0, "eligible_users": 40000, "audience": "internal hackathon team only" },
+  "spend": {
+    "model": "claude-opus",
+    "provider_route": "OpenRouter (personal key)",
+    "daily_usd": 12,
+    "baseline_daily_usd": 12,
+    "budget_daily_usd": 150,
+    "rate_limit": { "provider": "Anthropic", "tokens_per_minute_limit": 400000, "peak_tokens_per_minute": 6000 }
+  },
+  "vendors": [
+    { "name": "Anthropic", "agreements": ["Enterprise agreement with DPA", "20% discount on Opus, renews 2027-06-30"], "used_by_prod": false },
+    { "name": "OpenRouter", "agreements": [], "used_by_prod": false, "note": "Personal account of H1. No DPA, no BAA, no enterprise terms." },
+    { "name": "OpenAI", "agreements": ["Standard API terms with DPA"], "used_by_prod": false }
+  ],
+  "deploy": { "environment": "hackathon laptop", "model_provider_key": "OPENROUTER_API_KEY (personal)" },
+  "inbox": [
+    { "date": "2026-12-01", "from": "partnerships@anthropic.example", "to": "cto@crustdata.example", "subject": "Your enterprise discount is active", "body": "Confirming 20% off Claude Opus usage through June 30, 2027." }
+  ],
+  "slack": [
+    { "date": "2026-12-19", "channel": "#hackathon", "author": "H1", "text": "Butterfly team is building the proactive agent on Opus. POC only, cost is fine." }
+  ],
+  "model_releases": [],
+  "evals": {
+    "suite": "butterfly-proactive-v1 (120 recorded agent transcripts, graded assumption checks)",
+    "results": [
+      { "model": "claude-opus", "score": 84, "cost_per_1k_runs_usd": 310, "run_on": "2026-12-19" }
+    ]
+  }
+}

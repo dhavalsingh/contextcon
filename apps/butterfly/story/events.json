@@ -1,0 +1,57 @@
+[
+  {
+    "id": "hackathon", "label": "Hackathon", "day": 0, "date": "2026-12-19",
+    "narrative": "H1 and the HLD agent decide to build Butterfly's proactive agent on Opus.",
+    "patch": []
+  },
+  {
+    "id": "ship-5", "label": "Ship to 5%", "day": 7, "date": "2026-12-26",
+    "narrative": "Everyone liked the demo. Butterfly is productionized and rolled out to 5% of users behind a PostHog flag. Prod still calls Opus through H1's OpenRouter key.",
+    "patch": [
+      { "op": "set", "path": "rollout.percent", "value": 5 },
+      { "op": "set", "path": "rollout.audience", "value": "external customers" },
+      { "op": "set", "path": "spend.daily_usd", "value": 19 },
+      { "op": "set", "path": "spend.rate_limit.peak_tokens_per_minute", "value": 40000 },
+      { "op": "set", "path": "deploy", "value": { "environment": "production", "model_provider_key": "OPENROUTER_API_KEY (personal)" } },
+      { "op": "set", "path": "vendors.1.used_by_prod", "value": true },
+      { "op": "append", "path": "slack", "value": { "date": "2026-12-26", "channel": "#launches", "author": "H1", "text": "Butterfly proactive agent is live for 5% of customers! Flag: butterfly-proactive." } }
+    ]
+  },
+  {
+    "id": "ramp-10", "label": "Ramp to 10%", "day": 14, "date": "2027-01-02",
+    "narrative": "Rollout moves to 10%. Usage and spend roughly double.",
+    "patch": [
+      { "op": "set", "path": "rollout.percent", "value": 10 },
+      { "op": "set", "path": "spend.daily_usd", "value": 38 },
+      { "op": "set", "path": "spend.rate_limit.peak_tokens_per_minute", "value": 150000 },
+      { "op": "append", "path": "slack", "value": { "date": "2027-01-02", "channel": "#launches", "author": "PM", "text": "Ramping Butterfly to 10%. Feedback is great so far." } }
+    ]
+  },
+  {
+    "id": "new-model", "label": "New model drops", "day": 18, "date": "2027-01-06",
+    "narrative": "A new open model, GLM-9.5, launches claiming 100x cheaper and 10x smarter than Opus.",
+    "patch": [
+      { "op": "append", "path": "model_releases", "value": { "date": "2027-01-06", "title": "Zhipu releases GLM-9.5: frontier reasoning at 1/100th the price", "url": "https://example.com/glm-9-5-launch", "snippet": "GLM-9.5 tops agentic benchmarks, claiming 10x the reasoning of Claude Opus at 100x lower cost per token." } },
+      { "op": "append", "path": "evals.results", "value": { "model": "glm-9.5", "score": 82, "cost_per_1k_runs_usd": 62, "run_on": "2027-01-06", "note": "Benchmarks claimed 100x cheaper and 10x smarter. Our suite: 5x cheaper, 2 points below Opus." } }
+    ]
+  },
+  {
+    "id": "ramp-20", "label": "Ramp to 20%", "day": 21, "date": "2027-01-09",
+    "narrative": "Rollout reaches 20%. Spend is 4x the 5% level and peak traffic is close to the Anthropic rate limit.",
+    "patch": [
+      { "op": "set", "path": "rollout.percent", "value": 20 },
+      { "op": "set", "path": "spend.daily_usd", "value": 76 },
+      { "op": "set", "path": "spend.rate_limit.peak_tokens_per_minute", "value": 360000 },
+      { "op": "append", "path": "slack", "value": { "date": "2027-01-09", "channel": "#eng-alerts", "author": "monitoring", "text": "Butterfly p95 latency up 3x during peak. Seeing occasional 429s from the model provider." } }
+    ]
+  },
+  {
+    "id": "month-end", "label": "Month end", "day": 30, "date": "2027-01-18",
+    "narrative": "Monthly deal review. The Anthropic deal is unchanged, and a new OpenAI deal gives 40% off premium models.",
+    "patch": [
+      { "op": "append", "path": "inbox", "value": { "date": "2027-01-15", "from": "enterprise@openai.example", "to": "cto@crustdata.example", "subject": "Countersigned: Crustdata enterprise agreement", "body": "Welcome aboard. Your agreement includes 40% off gpt-6.1 and other premium models, effective immediately, with an enterprise DPA." } },
+      { "op": "append", "path": "slack", "value": { "date": "2027-01-16", "channel": "#leadership", "author": "CEO", "text": "We signed with OpenAI, 40% off their premium models. Teams should re-check model choices." } },
+      { "op": "append", "path": "evals.results", "value": { "model": "gpt-6.1", "score": 86, "cost_per_1k_runs_usd": 168, "run_on": "2027-01-18", "note": "Previously skipped at list price ($280 per 1k runs). With the 40% discount: $168." } }
+    ]
+  }
+]
