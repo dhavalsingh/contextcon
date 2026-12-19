@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import Markdown from 'react-markdown'
 import { ArrowSquareOut, CheckCircle, Info, Warning, WarningOctagon, SpinnerGap, Check, WarningCircle, Clock, Quotes } from '@phosphor-icons/react'
 import { StatusDot } from './graph.jsx'
-import { cadenceLabel, decisionTone, latestNotification, statusOf, STATUS_LABEL, toneOfUrgency, URGENCY_LABEL } from './state.js'
+import { cadenceLabel, decisionTone, statusOf, STATUS_LABEL, toneOfUrgency, URGENCY_LABEL, worstUrgency } from './state.js'
 import events from '../story/events.json'
 
 const dateOfDay = Object.fromEntries(events.map(e => [e.day, e.date]))
@@ -51,7 +51,7 @@ function AssumptionPanel({ state, assumption }) {
     <h2 className="mt-2 text-lg font-semibold leading-snug text-balance">{assumption.statement}</h2>
     {assumption.quote && <figure className="mt-4 flex gap-2.5 text-sm">
       <Quotes weight="fill" className="mt-0.5 shrink-0 text-muted" size={14} aria-hidden="true" />
-      <div><blockquote className="italic leading-relaxed">{assumption.quote}</blockquote>
+      <div><blockquote className="italic leading-relaxed">{assumption.quote.replace(/^["“”']+|["“”']+$/g, '')}</blockquote>
         <figcaption className="mt-1 text-xs text-muted">H1, in the HLD session</figcaption></div>
     </figure>}
     <p className="mt-4 flex items-center gap-2 text-sm text-muted">
@@ -74,7 +74,7 @@ function CheckEntry({ check, last, className }) {
     <span className="mt-1.5"><StatusDot status={check.status} size={10} /></span>
     <div className="min-w-0 flex-1">
       <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
-        <span>{dayLabel(check.day)}</span><span className="font-medium" style={{ color: `var(--${check.status})` }}>{STATUS_LABEL[check.status]}</span>
+        <span>{dayLabel(check.day)}</span><span className="font-medium text-ink">{STATUS_LABEL[check.status]}</span>
       </p>
       <p className="mt-1 text-sm leading-relaxed">{check.summary}</p>
       {!quiet(check.changed) && <p className="mt-1.5 text-sm leading-relaxed text-muted">Changed: {check.changed}</p>}
@@ -110,16 +110,36 @@ function Activity({ state, node }) {
   </Section>
 }
 
+// While a click runs, the latest step of every assumption routine, so the work is visible from the decision.
+function RoutinesNow({ state, onSelect }) {
+  const ids = Object.keys(state.running).filter(id => state.running[id] === 'routine')
+  if (!ids.length) return null
+  return <Section title="Checking now">
+    <ul className="space-y-2 text-sm">
+      {ids.map(id => {
+        const step = state.activity[id]?.findLast(i => i.kind === 'tool')
+        return <li key={id}><button onClick={() => onSelect(id)} className="flex w-full items-start gap-2.5 text-left">
+          <SpinnerGap className="mt-0.5 shrink-0 text-muted motion-safe:animate-spin" />
+          <span className="w-6 shrink-0 font-medium">{id}</span>
+          <span className="min-w-0 text-muted">{step ? <code className="text-[13px]">{step.name}</code> : 'Starting'}
+            {step?.preview && <span className="block leading-relaxed">{step.preview}</span>}</span>
+        </button></li>
+      })}
+    </ul>
+  </Section>
+}
+
 function DecisionPanel({ state, onSelect }) {
   const { decision } = state
-  const latest = latestNotification(state)
+  const worst = worstUrgency(state)
   return <div>
     <div className="flex items-center justify-between gap-3">
       <Kicker>Decision {decision.id}</Kicker>
-      {latest && <StatusTag status={decisionTone(state)} label={URGENCY_LABEL[latest.urgency]} />}
+      {worst && <StatusTag status={decisionTone(state)} label={URGENCY_LABEL[worst]} />}
     </div>
     <h2 className="mt-2 text-lg font-semibold leading-snug text-balance">{decision.title}</h2>
     <p className="mt-2 text-sm text-muted">Made by {decision.owner} on day {decision.made_on_day}</p>
+    <RoutinesNow state={state} onSelect={onSelect} />
     <Activity state={state} node={decision.id} />
     <Section title="Rests on">
       <ul className="-mx-2">

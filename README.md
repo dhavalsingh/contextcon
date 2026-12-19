@@ -10,6 +10,7 @@ The agent is [Pi](https://pi.dev). It runs GPT-5.4 mini through your OpenAI key.
 |---|---|---|
 | [agent](agent/) | Pi in the terminal and in [Pi Web UI](https://github.com/xing-shuyin/pi-web-ui), with web search, a time MCP and optional read-only Gmail. It has full file and shell access on your machine. | `npm run pi` or `npm run web-ui` |
 | [apps/demo](apps/demo/) | A custom React chat and a small Node API that streams the agent's answers. The agent here can only search the web and check the time. Safe to share with a password. | `npm run dev` |
+| [apps/butterfly](apps/butterfly/) | The hackathon project. Agents pull the assumptions out of a coding session, check them as a simulated company grows, and warn the decision's owner. Needs `CRUSTDATA_API_KEY` too. | `cd apps/butterfly && npm ci && npm run dev` |
 
 New apps go in `apps/`, for example a Python backend in `apps/api/`. Each app keeps its own dependencies.
 
@@ -18,6 +19,7 @@ New apps go in `apps/`, for example a Python backend in `apps/api/`. Each app ke
 | Key | Needed for | Where to get it |
 |---|---|---|
 | `OPENAI_API_KEY` | Everything. Chat and web search both use it. | [OpenAI API keys](https://platform.openai.com/api-keys) |
+| `CRUSTDATA_API_KEY` | Butterfly's model-release check (web search) | [Crustdata](https://crustdata.com) |
 | Google OAuth client | Only the optional Gmail MCP | See [agent/GMAIL.md](agent/GMAIL.md) |
 
 Every chat and search bills the OpenAI account that owns the key.

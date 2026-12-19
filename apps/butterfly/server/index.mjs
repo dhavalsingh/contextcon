@@ -20,7 +20,7 @@ function exclusive(c, job) {
     output.onAbort(() => { open = false })
     const send = line => { if (open) output.write(JSON.stringify(line) + '\n').catch(() => { open = false }) }
     try {
-      await job(send)
+      await job(send, () => open)
     } catch (error) {
       send({ type: 'error', message: error.message })
     } finally {
@@ -48,7 +48,7 @@ app.post('/api/events/:eventId', c => {
     return c.json({ error: event ? `The next event is ${event.id}` : 'All events are applied', next: event?.id ?? null }, 409)
   const live = c.req.query('mode') === 'live' || !engine.hasRecording(event.id)
   const speed = Number(c.req.query('speed')) || 1
-  return exclusive(c, send => live ? engine.runClickLive(event, send) : engine.runClickReplay(event, send, speed))
+  return exclusive(c, (send, isOpen) => live ? engine.runClickLive(event, send) : engine.runClickReplay(event, send, speed, isOpen))
 })
 
 app.post('/api/assumptions', bodyLimit({ maxSize: 4000 }), async c => {

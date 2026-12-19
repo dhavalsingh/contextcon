@@ -8,7 +8,7 @@ import { Graph, Legend } from './graph.jsx'
 import { Panel, Notifications, formatDate } from './panel.jsx'
 import './style.css'
 
-const reducer = (state, action) => action.type === 'hydrate' ? hydrate(action.state, events.map(e => e.id)) : apply(state, action)
+const reducer = (state, action) => action.type === 'hydrate' ? { ...hydrate(action.state), error: state.error } : apply(state, action)
 const modeKey = 'butterfly.mode'
 const readMode = () => { try { return localStorage.getItem(modeKey) || 'replay' } catch { return 'replay' } }
 
@@ -25,21 +25,25 @@ function App() {
   const focus = selected && (selected === 'source' || selected === state.decision?.id || state.assumptions.some(a => a.id === selected))
     ? selected : state.decision?.id || 'source'
 
+  // After a failed stream, take the server's state again so the next click lines up.
   function run(start, onEvent = () => {}) {
     dispatch({ type: 'stream_start' })
-    start(ev => { onEvent(ev); dispatch(ev) })
+    start(ev => {
+      onEvent(ev); dispatch(ev)
+      if (ev.type === 'error') api.getState().then(s => dispatch({ type: 'hydrate', state: s }), () => {})
+    })
   }
   const running = state.streaming ? pending : null
   const next = events.find(e => e.id !== running && !state.events_applied.includes(e.id))
   const runNext = () => { setPending(next.id); run(on => api.runEvent(next.id, mode, on)) }
-  const add = statement => run(on => api.addAssumption(statement, on), ev => ev.type === 'extraction' && setSelected(ev.assumptions.at(-1).id))
+  const add = statement => setPending(null) || run(on => api.addAssumption(statement, on), ev => ev.type === 'extraction' && setSelected(ev.assumptions.at(-1).id))
   async function reset() {
     try { await api.reset(); dispatch({ type: 'hydrate', state: await api.getState() }); setSelected(null) }
     catch (e) { dispatch({ type: 'error', message: e.message }) }
   }
 
   return <div className="flex min-h-dvh flex-col xl:h-dvh" data-streaming={state.streaming || undefined}>
-    <Header tab={tab} setTab={setTab} day={state.day} />
+    <Header tab={tab} setTab={setTab} day={state.events_applied.length ? state.day : null} />
     {tab === 'demo' ? <>
       <main className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[20rem_minmax(0,1fr)_24rem]">
         <section className="relative flex min-h-[30rem] flex-col md:col-start-1 xl:col-start-2 xl:row-start-1">
@@ -170,7 +174,7 @@ function RealSession() {
             <span className="w-14 shrink-0 font-medium text-muted">{a.id.split('-').at(-1)}</span>
             <div className="min-w-0">
               <p className="leading-relaxed">{a.statement}</p>
-              {a.quote && <p className="mt-1 italic leading-relaxed text-muted">“{a.quote}”</p>}
+              {a.quote && <p className="mt-1 italic leading-relaxed text-muted">“{a.quote.replace(/^["“”']+|["“”']+$/g, '')}”</p>}
               <p className="mt-1 text-xs text-muted">{cadenceLabel(a.cadence_days)}</p>
             </div>
           </li>)}
