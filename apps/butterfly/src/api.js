@@ -18,9 +18,17 @@ export async function reset() {
   if (!response.ok) throw new Error(`Could not reset (${response.status}).`)
 }
 
+// Switches scenario and resets. Take the new state with getState() afterwards.
+export async function switchScenario(id) {
+  if (mock) return (await mock).scenario(id)
+  const response = await fetch('/api/scenario', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+  if (!response.ok) throw new Error(`Could not switch scenario (${response.status}).`)
+}
+
 const speed = Number(params.get('speed')) || 1
 export const runEvent = (eventId, mode, onEvent) => stream(`/api/events/${eventId}?mode=${mode}&speed=${speed}`, undefined, onEvent)
-export const addAssumption = (statement, onEvent) => stream('/api/assumptions', { statement }, onEvent)
+export const addAssumption = (statement, decisionId, onEvent) => stream('/api/assumptions', { statement, decision_id: decisionId }, onEvent)
+export const act = (decisionId, action, onEvent) => stream(`/api/decisions/${decisionId}/act`, { action }, onEvent)
 export const extractRealSession = onEvent => stream('/api/extract', { source: 'real' }, onEvent)
 export const runRealChecks = onEvent => stream('/api/real/check', undefined, onEvent)
 

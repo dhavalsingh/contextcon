@@ -1,11 +1,10 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useReducer, useState } from 'react'
-import { ArrowCounterClockwise, Butterfly, Check, SpinnerGap, WarningCircle, Plus } from '@phosphor-icons/react'
-import events from '../story/events.json'
+import { ArrowCounterClockwise, Butterfly, Check, Lightning, SpinnerGap, WarningCircle, Plus } from '@phosphor-icons/react'
 import * as api from './api.js'
-import { apply, emptyState, hydrate, cadenceLabel, STATUS_LABEL } from './state.js'
+import { apply, emptyState, hydrate, cadenceLabel, decisionTone, STATUS_LABEL } from './state.js'
 import { Graph, Legend, StatusDot } from './graph.jsx'
-import { Panel, Notifications, formatDate } from './panel.jsx'
+import { Panel, Notifications, EventsContext, formatDate } from './panel.jsx'
 import './style.css'
 
 const reducer = (state, action) => action.type === 'hydrate' ? { ...hydrate(action.state), error: state.error } : apply(state, action)
@@ -15,86 +14,124 @@ const readMode = () => { try { return localStorage.getItem(modeKey) || 'replay' 
 function App() {
   const [tab, setTab] = useState('demo')
   const [state, dispatch] = useReducer(reducer, emptyState)
+  const [decisionId, setDecisionId] = useState(null)
   const [selected, setSelected] = useState(null)
-  const [mode, setMode] = useState(readMode)
+  const [savedMode, setMode] = useState(readMode)
   const [pending, setPending] = useState(null)
 
-  useEffect(() => { api.getState().then(s => dispatch({ type: 'hydrate', state: s }), e => dispatch({ type: 'error', message: e.message })) }, [])
-  useEffect(() => { try { localStorage.setItem(modeKey, mode) } catch {} }, [mode])
+  const load = () => api.getState().then(s => dispatch({ type: 'hydrate', state: s }), e => dispatch({ type: 'error', message: e.message }))
+  useEffect(() => { load() }, [])
+  useEffect(() => { try { localStorage.setItem(modeKey, savedMode) } catch {} }, [savedMode])
 
-  const focus = selected && (selected === 'source' || selected === state.decision?.id || state.assumptions.some(a => a.id === selected))
-    ? selected : state.decision?.id || 'source'
+  const { decisions, events } = state
+  const decision = decisions.find(d => d.id === decisionId) || decisions[0]
+  const ofDecision = id => id === 'source' || id === decision?.id || state.assumptions.some(a => a.id === id && a.decision_id === decision?.id)
+  const focus = selected && ofDecision(selected) ? selected : decision?.id || 'source'
+  // Once a decision has changed, the recordings no longer match, so every later click runs live.
+  const mode = state.live_only ? 'live' : savedMode
+  const owners = [...new Set(decisions.map(d => d.owner))].join(' and ')
 
   // After a failed stream, take the server's state again so the next click lines up.
   function run(start, onEvent = () => {}) {
     dispatch({ type: 'stream_start' })
     start(ev => {
       onEvent(ev); dispatch(ev)
-      if (ev.type === 'error') api.getState().then(s => dispatch({ type: 'hydrate', state: s }), () => {})
+      if (ev.type === 'error') load()
     })
   }
   const running = state.streaming ? pending : null
   const next = events.find(e => e.id !== running && !state.events_applied.includes(e.id))
   const runNext = () => { setPending(next.id); run(on => api.runEvent(next.id, mode, on)) }
-  const add = statement => setPending(null) || run(on => api.addAssumption(statement, on), ev => ev.type === 'extraction' && setSelected(ev.assumptions.at(-1).id))
-  async function reset() {
-    try { await api.reset(); dispatch({ type: 'hydrate', state: await api.getState() }); setSelected(null) }
+  const add = statement => setPending(null) || run(on => api.addAssumption(statement, decision.id, on), ev => ev.type === 'extraction' && setSelected(ev.assumptions.at(-1).id))
+  function act(id, action) {
+    setPending(null); setDecisionId(id); setSelected(id)
+    run(on => api.act(id, action, on))
+  }
+  const acted = (id, action) => state.changes.some(c => c.decision_id === id && c.action === action)
+  function pickDecision(id) { setDecisionId(id); setSelected(id) }
+  async function restart(change = () => {}) {
+    try { await change(); await api.getState().then(s => dispatch({ type: 'hydrate', state: s })); setSelected(null); setDecisionId(null) }
     catch (e) { dispatch({ type: 'error', message: e.message }) }
   }
 
-  return <div className="flex min-h-dvh flex-col xl:h-dvh" data-streaming={state.streaming || undefined}>
-    <Header tab={tab} setTab={setTab} day={state.events_applied.length ? state.day : null} />
-    {tab === 'demo' ? <>
-      <main className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[20rem_minmax(0,1fr)_24rem]">
-        <section className="relative flex min-h-[30rem] flex-col md:col-start-1 xl:col-start-2 xl:row-start-1">
-          <div className="relative min-h-0 flex-1"><Graph state={state} selected={focus} onSelect={setSelected} /></div>
-          <div className="flex flex-col gap-3 px-4 pb-4 sm:px-6">
-            {state.decision && <AddAssumption onAdd={add} disabled={state.streaming} />}
-            <Legend />
-          </div>
-        </section>
-        <aside aria-label="Details" className="min-h-0 overflow-y-auto bg-side px-4 py-6 sm:px-6 md:row-span-2 xl:col-start-3 xl:row-span-1 xl:row-start-1">
-          <Panel state={state} selected={focus} onSelect={setSelected} />
-        </aside>
-        <aside aria-label="Notifications to H1" className="min-h-0 overflow-y-auto bg-side px-4 py-6 sm:px-6 xl:col-start-1 xl:row-start-1">
-          <h2 className="mb-4 text-xs font-medium uppercase tracking-wide text-muted">To H1</h2>
-          <Notifications notifications={state.notifications} />
-        </aside>
-      </main>
-      <Timeline state={state} next={next} running={running} onNext={runNext} mode={mode} setMode={setMode} onReset={reset} />
-    </> : <RealSession />}
-  </div>
+  return <EventsContext.Provider value={events}>
+    <div className="flex min-h-dvh flex-col xl:h-dvh" data-streaming={state.streaming || undefined}>
+      <Header tab={tab} setTab={setTab} state={state} onScenario={id => restart(() => api.switchScenario(id))} />
+      {tab === 'demo' ? <>
+        <main className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[20rem_minmax(0,1fr)_24rem]">
+          <section className="relative flex min-h-[30rem] flex-col md:col-start-1 xl:col-start-2 xl:row-start-1">
+            {decisions.length > 1 && <DecisionSwitch state={state} current={decision} onPick={pickDecision} />}
+            <div className="relative min-h-0 flex-1"><Graph state={state} decision={decision} selected={focus} onSelect={setSelected} /></div>
+            <div className="flex flex-col gap-3 px-4 pb-4 sm:px-6">
+              {decision && <AddAssumption decision={decision} onAdd={add} disabled={state.streaming} />}
+              <Legend />
+            </div>
+          </section>
+          <aside aria-label="Details" className="min-h-0 overflow-y-auto bg-side px-4 py-6 sm:px-6 md:row-span-2 xl:col-start-3 xl:row-span-1 xl:row-start-1">
+            <Panel state={state} decision={decision} selected={focus} onSelect={setSelected} onAct={act} />
+          </aside>
+          <aside aria-label="Messages" className="min-h-0 overflow-y-auto bg-side px-4 py-6 sm:px-6 xl:col-start-1 xl:row-start-1">
+            <h2 className="mb-4 text-xs font-medium uppercase tracking-wide text-muted">{owners ? `To ${owners}` : 'Messages'}</h2>
+            <Notifications notifications={state.notifications} onAct={act} acted={acted} disabled={state.streaming}
+              label={decisions.length > 1 ? n => n.decision_id : undefined}
+              empty={`What the decision agents tell ${owners || 'the decision owner'} shows up here.`} />
+          </aside>
+        </main>
+        <Timeline state={state} next={next} running={running} onNext={runNext} mode={mode} setMode={setMode} onReset={() => restart(api.reset)} />
+      </> : <RealSession />}
+    </div>
+  </EventsContext.Provider>
 }
 
-function Header({ tab, setTab, day }) {
-  const event = day !== null && events.findLast(e => e.day <= day)
+function Header({ tab, setTab, state, onScenario }) {
+  const { day, events, scenarios, scenario, world } = state
+  const event = state.events_applied.length > 0 && events.findLast(e => e.day <= day)
   return <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line px-4 py-3 sm:px-6">
     <h1 className="flex items-center gap-2 font-semibold"><Butterfly size={22} weight="duotone" aria-hidden="true" />Butterfly</h1>
     <Segmented label="View" value={tab} onChange={setTab} options={[['demo', 'Demo'], ['real', 'Real session']]} />
+    {tab === 'demo' && scenarios.length > 1 && <Segmented label="Scenario" value={scenario?.id} onChange={onScenario} disabled={state.streaming}
+      options={scenarios.map(s => [s.id, s.title])} />}
     <p className="ml-auto text-sm text-muted tabular-nums">
       {api.isMock && <span className="mr-3 rounded bg-raised px-1.5 py-0.5 text-xs">Mock data</span>}
-      {event ? `Day ${day} · ${formatDate(event.date)}` : 'Before the hackathon'}
+      {tab === 'demo' && (event ? `${world?.team ? `${world.team} · ` : ''}Day ${day} · ${formatDate(event.date)}` : world?.company ? `${world.company}, before day 0` : '')}
     </p>
   </header>
 }
 
 function Segmented({ label, value, onChange, options, disabled }) {
   return <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-raised p-0.5 text-sm">
-    {options.map(([id, text]) => <button key={id} role="radio" aria-checked={value === id} disabled={disabled} onClick={() => onChange(id)}
-      className={`rounded-md px-3 py-1 transition-colors ${value === id ? 'bg-canvas font-medium shadow-sm' : 'text-muted hover:text-ink'}`}>{text}</button>)}
+    {options.map(([id, text]) => <button key={id} role="radio" aria-checked={value === id} disabled={disabled} onClick={() => value !== id && onChange(id)}
+      className={`whitespace-nowrap rounded-md px-3 py-1 transition-colors ${value === id ? 'bg-canvas font-medium shadow-sm' : 'text-muted hover:text-ink disabled:hover:text-muted'}`}>{text}</button>)}
+  </div>
+}
+
+// One tab per decision in the scenario, coloured like its node.
+function DecisionSwitch({ state, current, onPick }) {
+  return <div role="tablist" aria-label="Decisions" className="flex gap-1 overflow-x-auto px-4 pt-4 sm:px-6">
+    {state.decisions.map(d => {
+      const on = d.id === current?.id
+      return <button key={d.id} role="tab" aria-selected={on} onClick={() => onPick(d.id)} title={d.title}
+        className={`flex min-w-0 max-w-80 shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm transition-colors ${on ? 'bg-raised' : 'text-muted hover:bg-raised/60 hover:text-ink'}`}>
+        <StatusDot status={decisionTone(state, d.id)} />
+        <span className="shrink-0 font-medium">{d.id}</span>
+        <span className="min-w-0 truncate">{d.title}</span>
+      </button>
+    })}
   </div>
 }
 
 function Timeline({ state, next, running, onNext, mode, setMode, onReset }) {
+  const { events } = state
   const current = events.findLast(e => state.events_applied.includes(e.id))
+  const first = events[0]
   return <footer className="border-t border-line bg-side px-4 py-4 sm:px-6">
     <div className="mb-3 flex min-h-5 items-center gap-2 text-sm">
       {state.error ? <p role="alert" className="flex items-center gap-1.5 text-broken"><WarningCircle size={16} aria-hidden="true" />{state.error}</p>
         : current ? <p className="text-muted"><span className="font-medium text-ink">{current.label}.</span> {current.narrative}</p>
-          : <p className="text-muted">Start with the hackathon, where H1 and the HLD agent make the decision.</p>}
+          : first && <p className="text-muted"><span className="font-medium text-ink">First, {first.label.toLowerCase()}.</span> {first.narrative}</p>}
     </div>
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-      <ol className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <ol className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
         {events.map(e => {
           const busy = e.id === running
           const done = !busy && state.events_applied.includes(e.id)
@@ -113,9 +150,11 @@ function Timeline({ state, next, running, onNext, mode, setMode, onReset }) {
           </li>
         })}
       </ol>
-      <div className="flex items-center gap-2">
-        <Segmented label="Run mode" value={mode} onChange={setMode} disabled={state.streaming} options={[['replay', 'Replay'], ['live', 'Live']]} />
-        <button onClick={onReset} disabled={state.streaming} title="Reset to before the hackathon" aria-label="Reset"
+      <div className="flex flex-wrap items-center gap-2">
+        {state.live_only && <p className="flex w-full items-start lg:w-auto lg:max-w-56 gap-1.5 text-xs leading-snug text-muted lg:mr-1">
+          <Lightning size={14} weight="fill" className="mt-px shrink-0" aria-hidden="true" />Live from here: the recordings don't have your change.</p>}
+        <Segmented label="Run mode" value={mode} onChange={setMode} disabled={state.streaming || state.live_only} options={[['replay', 'Replay'], ['live', 'Live']]} />
+        <button onClick={onReset} disabled={state.streaming} title="Start the scenario over" aria-label="Reset"
           className="grid size-8 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink disabled:opacity-50">
           <ArrowCounterClockwise size={17} />
         </button>
@@ -124,7 +163,7 @@ function Timeline({ state, next, running, onNext, mode, setMode, onReset }) {
   </footer>
 }
 
-function AddAssumption({ onAdd, disabled }) {
+function AddAssumption({ decision, onAdd, disabled }) {
   const [draft, setDraft] = useState('')
   function submit(e) {
     e.preventDefault()
@@ -133,9 +172,9 @@ function AddAssumption({ onAdd, disabled }) {
     setDraft('')
   }
   return <form onSubmit={submit} className="flex items-center gap-2 rounded-lg border border-line bg-canvas p-1 pl-3 focus-within:border-ink">
-    <label htmlFor="new-assumption" className="sr-only">New assumption behind the decision</label>
+    <label htmlFor="new-assumption" className="sr-only">New assumption behind {decision.id}</label>
     <input id="new-assumption" value={draft} onChange={e => setDraft(e.target.value)} autoComplete="off"
-      placeholder="Add an assumption behind D1"
+      placeholder={`Add an assumption behind ${decision.id}`}
       className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none focus-visible:outline-none placeholder:text-muted" />
     <button disabled={disabled || !draft.trim()} className="flex items-center gap-1 rounded-md bg-raised px-3 py-1.5 text-sm font-medium hover:bg-line disabled:text-muted disabled:hover:bg-raised">
       <Plus size={14} weight="bold" aria-hidden="true" />Add
@@ -151,7 +190,7 @@ function RealSession() {
   const text = state.activity.source?.filter(i => i.kind === 'text').map(i => i.text).join('')
   function go(kind) {
     setPhase(kind)
-    dispatch({ type: 'stream_start', keep: kind === 'check' })
+    dispatch({ type: 'stream_start', fresh: kind === 'extract' })
     const start = kind === 'check' ? api.runRealChecks : api.extractRealSession
     start(ev => { dispatch(ev); if (ev.type === 'done' || ev.type === 'error') setPhase(null) })
   }
@@ -185,7 +224,7 @@ function RealSession() {
           <ul className="mt-4 space-y-5">
             {assumptions.map(a => <RealAssumption key={a.id} state={state} assumption={a} />)}
           </ul>
-          {notes.length > 0 && <div className="mt-5"><Notifications notifications={notes} when={n => `To ${n.to}, ${formatDate(n.date)}`} /></div>}
+          {notes.length > 0 && <div className="mt-5"><Notifications notifications={notes} when={n => n.urgency === 'none' ? formatDate(n.date) : `To ${n.to}, ${formatDate(n.date)}`} /></div>}
         </li>
       })}
     </ol>

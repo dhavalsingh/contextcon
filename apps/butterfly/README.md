@@ -22,7 +22,7 @@ Click the next step on the timeline. **Replay** (the default) plays the committe
 - A notification with urgency `none` was held back. Its message says why it was not sent.
 - **Add assumption** turns one sentence into a new assumption and checks it right away. Added assumptions are only checked again on live clicks.
 - **Real session** runs the extractor on our own coding session. **Run checks** then runs every assumption's routine once against the real world (live Crustdata search, public pages, and this repo's files and commits), followed by each decision's agent. Each card shows when its routine is due next. Make the file first, as it isn't in the repo: `node server/real-session.mjs <session.jsonl>` writes a key-redacted copy to `.local/real-session.md`. Redaction is best-effort, so read the file before you demo it.
-- `npm test` checks replay and the routine schedule without API calls. `npx vite` with `?mock` runs the UI from the recordings without the server.
+- `npm test` checks replay and the routine schedule without API calls. `npx vite` with `?mock` runs the UI from the recordings without the server. Scenarios without recordings yet, such as Driftwatch, play the hand-written streams in `src/dev-fixtures/<scenario>/`. Next steps and "Change this decision" work there too: one action per scenario is hand-written, and any other is made up from the decision's latest checks.
 
 ## How it works
 
