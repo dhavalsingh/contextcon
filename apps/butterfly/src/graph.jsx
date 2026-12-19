@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { decisionTone, statusOf, STATUS_LABEL } from './state.js'
+import { assumptionsOf, decisionTone, latestCheck, statusOf, STATUS_LABEL } from './state.js'
 
 // Fixed radial layout: the source transcript at the top, the decision in the middle, and the
 // assumptions spread evenly around the rest of the circle. Units are CSS pixels.
@@ -48,7 +48,9 @@ function Node({ id, x, y, r, tone, label, labelLines, above, selected, running, 
   </g>
 }
 
-export function Graph({ state, selected, onSelect }) {
+// The selected decision, its assumptions and the session they came from. A check that arrives
+// in the current stream travels along its edge, from the assumption into the decision.
+export function Graph({ state, decision, selected, onSelect }) {
   const box = useRef(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
@@ -58,23 +60,30 @@ export function Graph({ state, selected, onSelect }) {
   }, [])
 
   const { width, height } = size
-  const { assumptions, decision, running } = state
+  const { running } = state
+  const assumptions = decision ? assumptionsOf(state, decision.id) : []
   const { compact, nodeR, labelW, R, angles, decisionR } = layout(assumptions.length, width, height)
   const chars = Math.floor(labelW / 7.2)
   const at = deg => [R * Math.cos(deg * Math.PI / 180), R * Math.sin(deg * Math.PI / 180)]
-  const decisionTitle = decision ? decisionTone(state) : 'unknown'
+  const inner = decisionR + 6, outer = R - nodeR - 6
 
   return <div ref={box} className="absolute inset-0">
     {width > 0 && <svg width={width} height={height} viewBox={`${-width / 2} ${-height / 2} ${width} ${height}`} className="block select-none">
-      {[-90, ...angles].map((deg, i) => decision &&
-        <line key={i} className={`edge moves ${i ? 'enter' : ''}`} x1={decisionR + 6} x2={R - (i ? nodeR : 18) - 6} y1="0" y2="0"
-          strokeDasharray={i ? undefined : '4 5'} style={{ transform: `rotate(${deg}deg)` }} />)}
-      <Node id="source" x={0} y={-R} r={18} tone="unknown" label="" labelLines={['HLD session']} above muted
-        title="Source: the HLD agent session" selected={selected === 'source'} running={running.source} onSelect={onSelect} />
+      {decision && <line className="edge moves" x1={inner} x2={R - 24} y1="0" y2="0" strokeDasharray="4 5" style={{ transform: 'rotate(-90deg)' }} />}
+      {assumptions.map((a, i) => {
+        const check = latestCheck(state, a.id)
+        return <g key={a.id} className="moves" style={{ transform: `rotate(${angles[i]}deg)` }}>
+          <line className="edge enter" x1={inner} x2={outer} y1="0" y2="0" />
+          {check && state.arrived.includes(check.id) &&
+            <line key={check.id} className="edge-pulse" x1={outer} x2={inner} y1="0" y2="0" pathLength="100" style={{ stroke: `var(--${check.status})` }} />}
+        </g>
+      })}
+      <Node id="source" x={0} y={-R} r={18} tone="unknown" label="" labelLines={['Session']} above muted
+        title="Source: the session transcript" selected={selected === 'source'} running={running.source} onSelect={onSelect} />
       <TranscriptGlyph y={-R} />
-      {decision && <Node id={decision.id} x={0} y={0} r={decisionR} tone={decisionTitle} label={decision.id}
+      {decision && <Node key={decision.id} id={decision.id} x={0} y={0} r={decisionR} tone={decisionTone(state, decision.id)} label={decision.id}
         labelLines={compact ? [] : wrap(decision.title, 28)} title={`${decision.id}: ${decision.title}`}
-        selected={selected === decision.id} running={running[decision.id]} onSelect={onSelect} className="enter" />}
+        selected={selected === decision.id} running={running[decision.id] || running[`${decision.id}:action`]} onSelect={onSelect} className="enter" />}
       {assumptions.map((a, i) => {
         const [x, y] = at(angles[i])
         const status = statusOf(state, a.id)

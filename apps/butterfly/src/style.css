@@ -30,6 +30,7 @@
   --tint: 16%;
   --fast: 150ms;
   --calm: 700ms;
+  --travel: 1100ms;
   --ease: cubic-bezier(.2, .7, .2, 1);
   color: var(--ink);
   background: var(--canvas);
@@ -75,15 +76,18 @@ button:disabled { cursor: default; }
 .node-label { fill: var(--ink); font-size: 13px; paint-order: stroke; stroke: var(--canvas); stroke-width: 5px; stroke-linejoin: round; }
 .node-label.muted { fill: var(--muted); }
 .edge { stroke: var(--edge); stroke-width: 1.5px; }
+.edge-pulse { stroke-width: 3px; stroke-linecap: round; stroke-dasharray: 18 200; stroke-dashoffset: 18; opacity: 0; }
 .moves { transition: transform var(--calm) var(--ease); }
 .pulse { transform-box: fill-box; transform-origin: center; fill: none; stroke-width: 2px; opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .pulse { animation: pulse 1.6s var(--ease) infinite; }
   .enter { animation: enter var(--calm) var(--ease) both; }
   .arrive { animation: arrive 500ms var(--ease) both; }
+  .edge-pulse { animation: travel var(--travel) var(--ease) both; }
 }
 @keyframes pulse { from { transform: scale(1); opacity: .55; } to { transform: scale(1.6); opacity: 0; } }
 @keyframes enter { from { opacity: 0; } }
+@keyframes travel { from { stroke-dashoffset: 18; opacity: 1; } 85% { opacity: 1; } to { stroke-dashoffset: -100; opacity: 0; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(-6px); } }
 
 .prose-transcript { line-height: 1.7; }
