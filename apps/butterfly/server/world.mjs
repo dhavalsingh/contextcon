@@ -1,26 +1,47 @@
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { Type } from 'typebox'
 
-const story = name => new URL(`../story/${name}`, import.meta.url)
-export const events = JSON.parse(readFileSync(story('events.json'), 'utf8'))
-export const extraction = JSON.parse(readFileSync(story('extraction.json'), 'utf8'))
-export const transcript = readFileSync(story('transcript.md'), 'utf8')
-export const initialWorld = () => JSON.parse(readFileSync(story('world.json'), 'utf8'))
+const storyDir = new URL('../story/', import.meta.url)
+const read = (id, name) => readFileSync(new URL(`${id}/${name}`, storyDir), 'utf8')
 const fallbackFile = new URL('../recordings/crustdata-fallback.json', import.meta.url)
 
-export function applyEvent(world, event) {
-  for (const { op, path, value } of event.patch) {
-    const keys = path.split('.').map(k => /^\d+$/.test(k) ? Number(k) : k)
-    const last = keys.pop()
-    const parent = keys.reduce((o, k) => o[k], world)
-    if (op === 'set') parent[last] = structuredClone(value)
-    else if (op === 'append') parent[last].push(structuredClone(value))
-    else throw new Error(`Unknown patch op ${op}`)
+export const scenarioIds = readdirSync(storyDir).filter(id => existsSync(new URL(`${id}/scenario.json`, storyDir))).sort()
+
+// A scenario folder: scenario.json, transcript.md, world.json, events.json and optionally extraction.json.
+export function loadScenario(id) {
+  if (!scenarioIds.includes(id)) throw new Error(`Unknown scenario ${id}`)
+  const extraction = existsSync(new URL(`${id}/extraction.json`, storyDir)) ? JSON.parse(read(id, 'extraction.json')) : null
+  return {
+    ...JSON.parse(read(id, 'scenario.json')),
+    transcript: read(id, 'transcript.md'),
+    events: JSON.parse(read(id, 'events.json')),
+    world: JSON.parse(read(id, 'world.json')),
+    extraction: extraction && { decisions: extraction.decisions ?? [extraction.decision], assumptions: extraction.assumptions }
   }
-  world.day = event.day
-  world.date = event.date
+}
+
+// Applies set/append ops in place. Every path must already exist, and append needs an array.
+export function applyPatch(world, patch) {
+  for (const { op, path, value } of patch) {
+    const keys = String(path).split('.').map(k => /^\d+$/.test(k) ? Number(k) : k)
+    const last = keys.pop()
+    const parent = keys.reduce((o, k) => o?.[k], world)
+    if (parent === null || typeof parent !== 'object' || !(last in parent)) throw new Error(`No such path: ${path}`)
+    if (op === 'set') parent[last] = structuredClone(value)
+    else if (op === 'append' && Array.isArray(parent[last])) parent[last].push(structuredClone(value))
+    else throw new Error(op === 'append' ? `Cannot append to ${path}: not a list` : `Unknown patch op ${op}`)
+  }
   return world
 }
+
+// Returns an error message, or null when the patch applies cleanly to a copy of the world.
+export function patchError(world, patch) {
+  if (!Array.isArray(patch) || !patch.length) return 'The patch must have at least one op'
+  try { applyPatch(structuredClone(world), patch) } catch (e) { return e.message }
+  return null
+}
+
+export const applyEvent = (world, event) => Object.assign(applyPatch(world, event.patch), { day: event.day, date: event.date })
 
 export function nextDueDay(assumption, checks) {
   const last = checks.findLast(c => c.assumption_id === assumption.id)
@@ -39,9 +60,6 @@ function search(items, query, date, fields) {
   const hits = dated.filter(i => terms.some(t => fields.map(f => i[f]).join(' ').toLowerCase().includes(t)))
   return { matches: hits, other_recent: dated.filter(i => !hits.includes(i)).slice(-3) }
 }
-
-const spendHistory = day => events.filter(e => e.day <= day).flatMap(e =>
-  e.patch.filter(p => p.path === 'spend.daily_usd').map(p => ({ date: e.date, daily_usd: p.value })))
 
 export async function crustdataSearch(query, world) {
   let results
@@ -63,15 +81,15 @@ export async function crustdataSearch(query, world) {
   return [...releases, ...results].slice(0, 8).map((r, i) => ({ ...r, position: i + 1 }))
 }
 
-export function worldTools(getWorld) {
+export function worldTools(getWorld, history = []) {
   const w = () => getWorld()
   return [
-    tool('get_rollout', 'Feature flag rollout for the proactive agent (PostHog): percent of users and audience.', NoArgs,
+    tool('get_rollout', 'Feature flag rollout of the product: percent of users and audience.', NoArgs,
       () => text(w().rollout)),
     tool('get_spend', 'Model spend per day, budget, spend history, and the provider rate limit with current headroom.', NoArgs, () => {
-      const { spend, day } = w()
+      const { spend } = w()
       const { tokens_per_minute_limit: limit, peak_tokens_per_minute: peak } = spend.rate_limit
-      return text({ ...spend, history: spendHistory(day), rate_limit_used_pct: Math.round(peak / limit * 100), rate_limit_headroom_pct: Math.round((1 - peak / limit) * 100), ...(peak / limit >= 0.85 && { rate_limit_warning: 'Peak traffic is within 15% of the provider rate limit. Requests may be throttled.' }) })
+      return text({ ...spend, history, rate_limit_used_pct: Math.round(peak / limit * 100), rate_limit_headroom_pct: Math.round((1 - peak / limit) * 100), ...(peak / limit >= 0.85 && { rate_limit_warning: 'Peak traffic is within 15% of the provider rate limit. Requests may be throttled.' }) })
     }),
     tool('search_inbox', 'Search the company inbox (contracts, vendor deals). Returns emails dated on or before today.', Query,
       ({ query }) => text(search(w().inbox, query, w().date, ['from', 'subject', 'body']))),
@@ -79,7 +97,7 @@ export function worldTools(getWorld) {
       ({ query }) => text(search(w().slack, query, w().date, ['channel', 'author', 'text']))),
     tool('get_vendors', 'Vendor agreements (DPA, discounts) and the production deploy config, including which provider key prod uses.', NoArgs,
       () => text({ vendors: w().vendors, deploy: w().deploy })),
-    tool('get_evals', 'Our own eval results for candidate models on the proactive-agent suite: score and cost per 1,000 runs.', NoArgs,
+    tool('get_evals', 'Our own eval results for candidate models on the product\'s eval suite: score and cost.', NoArgs,
       () => text(w().evals)),
     tool('crustdata_web_search', 'Search the web for news (model releases, pricing, vendor changes) with Crustdata.', Query,
       async ({ query }) => text({

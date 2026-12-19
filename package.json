@@ -3,7 +3,7 @@
   "private": true,
   "description": "Pi agent with web search and MCP tools, plus a custom chat UI and API",
   "scripts": {
-    "setup": "npm ci --prefix agent && npm ci --prefix apps/demo",
+    "setup": "npm ci --prefix agent && npm ci --prefix apps/demo && npm ci --prefix apps/butterfly",
     "pi": "./agent/pi",
     "web-ui": "./agent/web",
     "dev": "npm run dev --prefix apps/demo",
