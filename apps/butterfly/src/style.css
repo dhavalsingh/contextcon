@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+/* Every design value lives here. Light leans white, dark leans black; status colours keep their meaning. */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-side: var(--side);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-ink: var(--ink);
+  --color-holding: var(--holding);
+  --color-drifting: var(--drifting);
+  --color-at_risk: var(--at_risk);
+  --color-broken: var(--broken);
+  --color-unknown: var(--unknown);
+}
+:root {
+  --canvas: white;
+  --side: var(--color-neutral-50);
+  --raised: var(--color-neutral-100);
+  --line: var(--color-neutral-200);
+  --edge: var(--color-neutral-300);
+  --muted: var(--color-neutral-500);
+  --ink: var(--color-neutral-900);
+  --holding: var(--color-green-600);
+  --drifting: var(--color-yellow-500);
+  --at_risk: var(--color-orange-500);
+  --broken: var(--color-red-600);
+  --unknown: var(--color-neutral-400);
+  --tint: 16%;
+  --fast: 150ms;
+  --calm: 700ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  color: var(--ink);
+  background: var(--canvas);
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: oklch(0.16 0 0);
+    --side: var(--color-neutral-950);
+    --raised: var(--color-neutral-900);
+    --line: var(--color-neutral-800);
+    --edge: var(--color-neutral-700);
+    --muted: var(--color-neutral-400);
+    --ink: var(--color-neutral-100);
+    --holding: var(--color-green-500);
+    --drifting: var(--color-yellow-400);
+    --at_risk: var(--color-orange-400);
+    --broken: var(--color-red-500);
+    --unknown: var(--color-neutral-600);
+    --tint: 13%;
+  }
+}
+body { background: var(--canvas); }
+button { cursor: default; }
+button:focus-visible, [role=button]:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button:disabled { cursor: default; }
+
+.tint-holding { background: color-mix(in oklch, var(--holding) var(--tint), transparent); }
+.tint-drifting { background: color-mix(in oklch, var(--drifting) var(--tint), transparent); }
+.tint-at_risk { background: color-mix(in oklch, var(--at_risk) var(--tint), transparent); }
+.tint-broken { background: color-mix(in oklch, var(--broken) var(--tint), transparent); }
+
+/* Graph */
+.node-core { stroke-width: 2.5px; transition: fill var(--calm) var(--ease), stroke var(--calm) var(--ease); }
+.node-ring { fill: none; stroke: var(--ink); stroke-width: 2px; opacity: 0; transition: opacity var(--fast); }
+.node:hover .node-ring { opacity: .25; }
+.node[aria-pressed=true] .node-ring { opacity: 1; }
+.node:focus-visible { outline: none; }
+.node:focus-visible .node-ring { opacity: 1; stroke-dasharray: 3 3; }
+.node-label { fill: var(--ink); font-size: 13px; paint-order: stroke; stroke: var(--canvas); stroke-width: 5px; stroke-linejoin: round; }
+.node-label.muted { fill: var(--muted); }
+.edge { stroke: var(--edge); stroke-width: 1.5px; }
+.moves { transition: transform var(--calm) var(--ease); }
+.pulse { transform-box: fill-box; transform-origin: center; fill: none; stroke-width: 2px; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .pulse { animation: pulse 1.6s var(--ease) infinite; }
+  .enter { animation: enter var(--calm) var(--ease) both; }
+  .arrive { animation: arrive 500ms var(--ease) both; }
+}
+@keyframes pulse { from { transform: scale(1); opacity: .55; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes enter { from { opacity: 0; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(-6px); } }
+
+.prose-transcript { line-height: 1.7; }
+.prose-transcript > * + * { margin-top: .9em; }
+.prose-transcript h1 { font-size: 1.05em; font-weight: 600; }
+.prose-transcript strong { font-weight: 600; }
