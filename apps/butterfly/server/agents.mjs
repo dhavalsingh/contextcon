@@ -9,7 +9,8 @@ import { realTools } from './real-tools.mjs'
 try { process.loadEnvFile(new URL('../../../.env', import.meta.url)) } catch {}
 const models = createModels()
 models.setProvider(openaiProvider())
-const model = models.getModel('openai', 'gpt-5.4-mini')
+// GPT-6.2 Sol is newer than Pi's bundled catalog, so it reuses the catalog entry of a model on the same API.
+const model = { ...models.getModel('openai', 'gpt-5.4-mini'), id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol' }
 const MAX_TOOL_CALLS = 8
 const TIMEOUT_MS = 120000
 

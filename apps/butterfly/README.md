@@ -24,7 +24,7 @@ Click the next step on the timeline. **Replay** (the default) plays the committe
 
 | Part | File |
 |---|---|
-| The extractor, assumption routines and decision agent, on Pi Agent Core with GPT-5.4 mini | [server/agents.mjs](server/agents.mjs) |
+| The extractor, assumption routines and decision agent, on Pi Agent Core with GPT-6.2 Sol | [server/agents.mjs](server/agents.mjs) |
 | Each click: apply the event, run the routines that are due, then the decision agent, then record | [server/engine.mjs](server/engine.mjs) |
 | The simulated world and its tools, plus real Crustdata web search | [server/world.mjs](server/world.mjs) |
 | The tool schemas and stream format shared with the UI | [contract.mjs](contract.mjs) |
