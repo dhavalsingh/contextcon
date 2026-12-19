@@ -44,6 +44,20 @@ test('replaying all six clicks rebuilds state from the recordings', async () => 
   assert.equal(s.spend_history.length, 6)
 })
 
+test('Driftwatch replays its live extraction, with one notification per decision on every click', async () => {
+  await post('/api/scenario', { id: 'driftwatch' })
+  const { events } = loadScenario('driftwatch')
+  for (const { id } of events) assert.equal((await click(id)).lines.at(-1).type, 'done')
+  const s = await state()
+  const ids = s.assumptions.map(a => a.id)
+  assert.ok(s.decisions.length > 1)
+  assert.equal(new Set(ids).size, ids.length)
+  assert.ok(s.assumptions.every(a => s.decisions.some(d => d.id === a.decision_id)))
+  for (const { day } of events)
+    for (const d of s.decisions) assert.equal(s.notifications.filter(n => n.day === day && n.decision_id === d.id).length, 1, `${d.id} day ${day}`)
+  assert.ok(s.notifications.some(n => n.urgency === 'none'))
+})
+
 test('switching scenario resets state and lists every scenario', async () => {
   await click('hackathon')
   const res = await post('/api/scenario', { id: 'driftwatch' })

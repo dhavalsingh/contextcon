@@ -30,8 +30,8 @@ export const NotifyParams = Type.Object({
 })
 
 /**
- * Stream events, in order for one click. `agent` is 'extractor' | 'routine' | 'decision';
- * `id` is the assumption id for routines, the decision id otherwise.
+ * Stream events, in order for one click. `agent` is 'extractor' | 'routine' | 'decision' | 'action' | 'world';
+ * `id` is the assumption id for routines, the event id for the world agent, the decision id otherwise.
  *
  * {type:'event', event}                         the sim event that was applied (from story/events.json)
  * {type:'world', world}                         world object after the event
@@ -76,7 +76,11 @@ export const STREAM_EVENTS = ['event', 'world', 'extraction', 'decision_update',
  *
  * HTTP additions:
  * GET  /api/state  adds {scenario: {id, title, summary}, scenarios: [{id, title}], events: [{id, label, day, date, narrative}],
- *                  decisions: [...], changes: [...], live_only: boolean}. `decision` stays as decisions[0] for older clients.
+ *                  decisions: [...], changes: [...], live_only: boolean, spend_history: [{date, daily_usd, list_price_daily_usd?}]}.
+ *                  `decision` stays as decisions[0] for older clients.
+ * - After a change, a click with a scripted patch first runs the world agent: agent_start, a `text` line with its
+ *   one-line summary, agent_end (agent 'world', id = event id), then the world line.
+ * POST /api/assumptions {statement, decision_id?}  decision_id defaults to decisions[0]
  * POST /api/scenario {id}                     switch scenario and reset
  * POST /api/decisions/:id/act {action}        streams NDJSON: agent_start/tool/agent_end for agent 'action',
  *                                             decision_update, world, then checks and one notification

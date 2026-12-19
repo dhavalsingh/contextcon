@@ -236,7 +236,7 @@ export async function act({ decision, action, world, send, ctx = simContext(worl
     },
     systemPrompt: `${ctx.preamble}
 
-You are Butterfly's action agent. ${decision.owner} has decided to change a decision. Turn the change into the decision's new title and a patch to the simulated world that carries it out today. Patch only what the change itself alters right away, such as the model in use, the provider route or key, the deploy config, vendor flags, and the costs that follow directly from it. Work out new costs from the numbers in the world, such as cost ratios in our evals. Paths must exist in the world below: set replaces a value, append adds an item to a list. Do not invent news, emails or messages. Then call record_change once.`,
+You are Butterfly's action agent. ${decision.owner} has decided to change a decision. Turn the change into the decision's new title and a patch to the simulated world that carries it out today. Patch only what the change itself alters right away, such as the model in use, the provider route or key, the deploy config, vendor flags, and the costs that follow directly from it. Work out new costs from the numbers in the world, such as cost ratios in our evals. Paths must exist in the world below: set replaces a value, append adds an item to a list. Never set a value to null: leave a value you cannot work out as it is. Do not invent news, emails or messages. Then call record_change once.`,
     prompt: `Decision ${decision.id}: ${decision.title} (owner ${decision.owner})
 Change: ${action}
 
@@ -259,7 +259,7 @@ export async function adjustEvent({ event, changes, world, send, ctx = simContex
     },
     systemPrompt: `${ctx.preamble}
 
-You are Butterfly's world agent. Today's event was scripted before the owners changed some decisions. Rewrite the event's patch so the world stays consistent with those changes. Keep everything a change does not affect as scripted: news, emails, messages, eval results, rollout and usage growth. Change only values that depend on a change, such as spend and provider limits for a model or vendor that is no longer used, and scale them with the numbers you have, such as cost ratios in our evals. Never undo a change. Return the full patch, then call record_patch once.`,
+You are Butterfly's world agent. Today's event was scripted before the owners changed some decisions. Rewrite the event's patch so the world stays consistent with those changes. Keep everything a change does not affect as scripted: news, emails, messages, eval results, rollout and usage growth. Change only values that depend on a change, such as spend and provider limits for a model or vendor that is no longer used, and scale them with the numbers you have, such as cost ratios in our evals. Never undo a change, and never set a value to null. Put the full patch only in record_patch, and call it once.`,
     prompt: `Changes made so far:
 ${changes.map(c => `- day ${c.day}, ${c.decision_id}: ${c.action}. ${c.summary} Patch: ${JSON.stringify(c.patch)}`).join('\n')}
 
