@@ -4,6 +4,7 @@ import { openaiProvider } from '@earendil-works/pi-ai/providers/openai'
 import { Type } from 'typebox'
 import { CheckParams, NotifyParams, STATUSES } from '../contract.mjs'
 import { worldTools } from './world.mjs'
+import { realTools } from './real-tools.mjs'
 
 try { process.loadEnvFile(new URL('../../../.env', import.meta.url)) } catch {}
 const models = createModels()
@@ -13,6 +14,19 @@ const MAX_TOOL_CALLS = 8
 const TIMEOUT_MS = 120000
 
 const simulation = world => `You run inside Butterfly's demo simulation. The sim date is ${world.date} (day ${world.day} since the decision was made). Tools return the simulated world of Crustdata, an AI-first company, as of that date. Treat what they return as the truth for this run.`
+
+const SIM_VALUE_RULES = `Web search is noisy and full of vendor claims. For assumptions about which model is best, cheapest or best value, including deals and discounts, the status comes from our own evals: call get_evals and report our numbers, not the vendor's. A competitor counts only if get_evals has a row for it. A verified model within about 3 points of the current model's score at less than half its cost means the current choice is no longer a fair price: at_risk. A verified model that scores higher and costs less: broken. With no such row, the assumption is holding: unverified claims never move a status, they only go in the summary as something to verify.`
+
+// Where an agent runs: the demo's simulated world, or the real one with live tools.
+export const simContext = world => ({ preamble: simulation(world), tools: worldTools(() => world), date: world.date, day: world.day, rules: SIM_VALUE_RULES })
+export const realContext = () => {
+  const date = new Date().toISOString().slice(0, 10)
+  return {
+    date, day: 0, tools: realTools(),
+    preamble: `You run against the real world. Today is ${date}. The decision came from a real coding session in which a person and coding agents built a hackathon project in the repo github.com/dhavalsingh/contextcon. Your tools are live: Crustdata web search, public web pages, and the repo's tracked files and commits.`,
+    rules: 'Web results are noisy. Move a status only on evidence from a credible source: official docs, pricing pages, release notes, or the repo itself. Use repo_search or repo_log to see what the code does today when the assumption is about the project. Unverified claims go in the summary as something to verify, and do not change the status.'
+  }
+}
 
 const resultText = result => result?.content?.filter(c => c.type === 'text').map(c => c.text).join('\n') ?? ''
 const preview = s => s.replace(/\s+/g, ' ').slice(0, 240)
@@ -75,11 +89,11 @@ const Extraction = Type.Object({
 })
 const cadenceGuide = 'Pick cadence_days by how fast the underlying fact can change: 1 for usage, rollout and spend; 3 for fast-moving markets such as model releases and prices; 7 for quality, vendor terms and deploy config; 30 for contracts and commercial deals.'
 
-export async function extract({ text, world, send }) {
+export async function extract({ text, world, send, ctx = simContext(world) }) {
   return runAgent({
     kind: 'extractor', id: 'D1', send, tools: [],
     final: { name: 'record_extraction', description: 'Record the decisions and the assumptions behind them.', parameters: Extraction },
-    systemPrompt: `${simulation(world)}
+    systemPrompt: `${ctx.preamble}
 
 You are Butterfly's extractor. You read a transcript of a person working with a coding agent. Find the decisions they made that a later change in the world could make wrong, such as choices of model, vendor, provider key, hosting or architecture. Skip small coding steps. For each decision, list the assumptions it rests on: things the person took as true, said out loud or implied. ${cadenceGuide} Quote the transcript exactly. Then call record_extraction once.`,
     prompt: `Transcript:\n\n${text}`
@@ -116,15 +130,15 @@ const checkLines = checks => checks.length
   ? checks.map(c => `- day ${c.day}: ${c.status}. ${c.summary} Changed: ${c.changed}`).join('\n')
   : '- none yet, this is the first check'
 
-export async function routine({ decision, assumption, others, checks, world, send }) {
+export async function routine({ decision, assumption, others, checks, world, send, ctx = simContext(world) }) {
   return runAgent({
-    kind: 'routine', id: assumption.id, send, tools: worldTools(() => world),
+    kind: 'routine', id: assumption.id, send, tools: ctx.tools,
     final: { name: 'record_check', description: 'Record the result of this check. Call it once, at the end.', parameters: CheckParams },
-    systemPrompt: `${simulation(world)}
+    systemPrompt: `${ctx.preamble}
 
 You are an assumption routine in Butterfly. You check whether one assumption behind a decision still holds today.
 Use the tools that fit what the assumption says to watch for, usually two to five calls. Read numbers carefully and compare them with earlier checks. If nothing relevant changed since your last check, keep its status.
-Web search is noisy and full of vendor claims. For assumptions about which model is best, cheapest or best value, including deals and discounts, the status comes from our own evals: call get_evals and report our numbers, not the vendor's. A competitor counts only if get_evals has a row for it. A verified model within about 3 points of the current model's score at less than half its cost means the current choice is no longer a fair price: at_risk. A verified model that scores higher and costs less: broken. With no such row, the assumption is holding: unverified claims never move a status, they only go in the summary as something to verify.
+${ctx.rules}
 ${STATUS_GUIDE}
 Judge only this assumption. The other assumptions under the decision have their own routines, so problems that belong to them do not change this status. Give concrete evidence with numbers and sources, and links when a tool gave one. If you searched the web, include the most relevant search result as evidence with source "Crustdata web search" and its link, even when the status comes from our evals. Then call record_check once.`,
     prompt: `Decision ${decision.id}: ${decision.title} (owner ${decision.owner}, made on day ${decision.made_on_day ?? 0})
@@ -137,14 +151,14 @@ Other assumptions, checked separately: ${others.map(a => `${a.id} ${a.statement}
 Earlier checks:
 ${checkLines(checks.slice(-2))}
 
-Check it now, as of ${world.date}.`
+Check it now, as of ${ctx.date}.`
   })
 }
 
 const RANK = Object.fromEntries(STATUSES.map((s, i) => [s, i]))
 const trend = (latest, previous) => !previous ? 'first check' : RANK[latest.status] > RANK[previous.status] ? 'worse' : RANK[latest.status] < RANK[previous.status] ? 'better' : 'same'
 
-export async function decide({ decision, assumptions, checks, notifications, world, send }) {
+export async function decide({ decision, assumptions, checks, notifications, world, send, ctx = simContext(world) }) {
   const lines = assumptions.map(a => {
     const [previous, latest] = [-2, -1].map(i => checks.filter(c => c.assumption_id === a.id).at(i))
     if (!latest) return `${a.id}: ${a.statement}\n  no check yet`
@@ -161,7 +175,7 @@ export async function decide({ decision, assumptions, checks, notifications, wor
   return runAgent({
     kind: 'decision', id: decision.id, send, tools: [],
     final: { name: 'notify', description: `Tell ${decision.owner} what they need to know about this decision. Call it once.`, parameters: NotifyParams },
-    systemPrompt: `${simulation(world)}
+    systemPrompt: `${ctx.preamble}
 
 You are the decision agent for one decision in Butterfly. Routines have checked each assumption behind it. You decide whether ${decision.owner} needs to hear about it, how urgently, and what to say.
 ${STATUS_GUIDE}
@@ -181,6 +195,6 @@ ${lines.join('\n')}
 Notifications you sent earlier:
 ${sent}
 
-It is ${world.date}, day ${world.day}. Decide what to tell ${decision.owner}.`
+It is ${ctx.date}, day ${ctx.day}. Decide what to tell ${decision.owner}.`
   })
 }
