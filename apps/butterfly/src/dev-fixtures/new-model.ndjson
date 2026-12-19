@@ -1,0 +1,30 @@
+{"type":"event","event":{"id":"new-model","label":"New model drops","day":18,"date":"2027-01-06","narrative":"A new open model, GLM-9.5, launches claiming 100x cheaper and 10x smarter than Opus."},"t":0}
+{"type":"world","world":{"day":18,"date":"2027-01-06","company":"Crustdata","team":"Butterfly","rollout":{"flag":"butterfly-proactive","tool":"PostHog","percent":10,"eligible_users":40000,"audience":"external customers"},"spend":{"model":"claude-opus","provider_route":"OpenRouter (personal key)","daily_usd":38,"baseline_daily_usd":12,"budget_daily_usd":150,"rate_limit":{"provider":"Anthropic","tokens_per_minute_limit":400000,"peak_tokens_per_minute":150000}},"vendors":[{"name":"Anthropic","agreements":["Enterprise agreement with DPA","20% discount on Opus, renews 2027-06-30"],"used_by_prod":false},{"name":"OpenRouter","agreements":[],"used_by_prod":true,"note":"Personal account of H1. No DPA, no BAA, no enterprise terms."},{"name":"OpenAI","agreements":["Standard API terms with DPA"],"used_by_prod":false}],"deploy":{"environment":"production","model_provider_key":"OPENROUTER_API_KEY (personal)"},"inbox":[{"date":"2026-12-01","from":"partnerships@anthropic.example","to":"cto@crustdata.example","subject":"Your enterprise discount is active","body":"Confirming 20% off Claude Opus usage through June 30, 2027."}],"slack":[{"date":"2026-12-19","channel":"#hackathon","author":"H1","text":"Butterfly team is building the proactive agent on Opus. POC only, cost is fine."},{"date":"2026-12-26","channel":"#launches","author":"H1","text":"Butterfly proactive agent is live for 5% of customers! Flag: butterfly-proactive."},{"date":"2027-01-02","channel":"#launches","author":"PM","text":"Ramping Butterfly to 10%. Feedback is great so far."}],"model_releases":[{"date":"2027-01-06","title":"Zhipu releases GLM-9.5: frontier reasoning at 1/100th the price","url":"https://example.com/glm-9-5-launch","snippet":"GLM-9.5 tops agentic benchmarks, claiming 10x the reasoning of Claude Opus at 100x lower cost per token."}],"evals":{"suite":"butterfly-proactive-v1 (120 recorded agent transcripts, graded assumption checks)","results":[{"model":"claude-opus","score":84,"cost_per_1k_runs_usd":310,"run_on":"2026-12-19"},{"model":"glm-9.5","score":82,"cost_per_1k_runs_usd":62,"run_on":"2027-01-06","note":"Benchmarks claimed 100x cheaper and 10x smarter. Our suite: 5x cheaper, 2 points below Opus."}]}},"t":300}
+{"type":"routine_skipped","id":"A3","next_due_day":30,"t":600}
+{"type":"routine_skipped","id":"A4","next_due_day":21,"t":600}
+{"type":"routine_skipped","id":"A5","next_due_day":21,"t":600}
+{"type":"agent_start","agent":"routine","id":"A1","t":800}
+{"type":"agent_start","agent":"routine","id":"A2","t":1250}
+{"type":"tool","agent":"routine","id":"A1","name":"get_spend","status":"start","isError":false,"t":1300}
+{"type":"tool","agent":"routine","id":"A2","name":"crustdata_web_search","status":"start","isError":false,"t":1750}
+{"type":"tool","agent":"routine","id":"A1","name":"get_spend","status":"end","isError":false,"preview":"Still 10% rollout, $38 a day.","t":2200}
+{"type":"tool","agent":"routine","id":"A2","name":"crustdata_web_search","status":"end","isError":false,"preview":"Zhipu releases GLM-9.5: claims 10x the reasoning of Opus at 100x lower cost.","t":2650}
+{"type":"check","check":{"id":"A1-18","assumption_id":"A1","day":18,"status":"at_risk","summary":"Spend holds at $38 a day at 10% rollout.","changed":"nothing","evidence":[{"source":"Billing","detail":"Model spend is $38 a day."}]},"t":2700}
+{"type":"agent_end","agent":"routine","id":"A1","isError":false,"t":3050}
+{"type":"text","agent":"routine","id":"A2","text":"Big ","t":3195}
+{"type":"text","agent":"routine","id":"A2","text":"claims. ","t":3240}
+{"type":"text","agent":"routine","id":"A2","text":"Running ","t":3285}
+{"type":"text","agent":"routine","id":"A2","text":"our ","t":3330}
+{"type":"text","agent":"routine","id":"A2","text":"own ","t":3375}
+{"type":"text","agent":"routine","id":"A2","text":"evals ","t":3420}
+{"type":"text","agent":"routine","id":"A2","text":"before ","t":3465}
+{"type":"text","agent":"routine","id":"A2","text":"reporting ","t":3510}
+{"type":"text","agent":"routine","id":"A2","text":"anything.","t":3555}
+{"type":"tool","agent":"routine","id":"A2","name":"run_evals","status":"start","isError":false,"t":4055}
+{"type":"tool","agent":"routine","id":"A2","name":"run_evals","status":"end","isError":false,"preview":"glm-9.5: 82 at $62 per 1k runs. claude-opus: 84 at $310.","t":6355}
+{"type":"check","check":{"id":"A2-18","assumption_id":"A2","day":18,"status":"at_risk","summary":"GLM-9.5 scores 82 against Opus's 84 on our evals, at a fifth of the cost.","changed":"GLM-9.5 launched claiming 100x cheaper and 10x smarter. Our evals: 5x cheaper, 2 points lower.","evidence":[{"source":"Crustdata web search","detail":"Zhipu releases GLM-9.5: frontier reasoning at 1/100th the price.","url":"https://example.com/glm-9-5-launch"},{"source":"Evals","detail":"glm-9.5: 82 at $62 per 1,000 runs."},{"source":"Evals","detail":"claude-opus: 84 at $310 per 1,000 runs."}]},"t":6855}
+{"type":"agent_end","agent":"routine","id":"A2","isError":false,"t":7205}
+{"type":"agent_start","agent":"decision","id":"D1","t":7605}
+{"type":"notification","notification":{"id":"N-18","decision_id":"D1","day":18,"to":"H1","urgency":"alert","title":"GLM-9.5 is 5x cheaper and nearly as good","message":"A new model, GLM-9.5, launched claiming to be 100x cheaper and 10x smarter than Opus. On our own evals it scores 82 against Opus's 84, at $62 against $310 per 1,000 runs. With spend already doubling, that gap is worth a look.","next_steps":["Try GLM-9.5 on 1% of Butterfly traffic","Read the graded transcripts where GLM-9.5 lost points"],"assumption_ids":["A2","A1"]},"t":8805}
+{"type":"agent_end","agent":"decision","id":"D1","isError":false,"t":9155}
+{"type":"done","t":9505}
